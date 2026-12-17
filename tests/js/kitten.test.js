@@ -68,17 +68,7 @@ describe("postprocessRun", () => {
 describe("float16ToFloat32", () => {
   it("decodes normals, subnormals, infinities", () => {
     const bits = [0, 15360, 49152, 14336, 31743, 32936, 1, 31744, 13652];
-    const want = [
-      0,
-      1,
-      -2,
-      0.5,
-      65504,
-      -1.0013580322265625e-5,
-      2 ** -24,
-      Infinity,
-      0.3330078125,
-    ];
+    const want = [0, 1, -2, 0.5, 65504, -1.0013580322265625e-5, 2 ** -24, Infinity, 0.3330078125];
     expect(Array.from(float16ToFloat32(Uint16Array.from(bits)))).toEqual(want);
   });
 });
