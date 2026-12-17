@@ -1,6 +1,5 @@
 import {
   _abortError,
-  _defaultOrtAssetBase,
   _getLanguagePack,
   _LANG_REGISTRY,
   _normalizeLanguage,
@@ -65,13 +64,6 @@ describe("_resolveAsset", () => {
 
   it("throws on empty base", () => {
     expect(() => _resolveAsset("", "x")).toThrow();
-  });
-});
-
-describe("_defaultOrtAssetBase", () => {
-  it("appends ort/", () => {
-    expect(_defaultOrtAssetBase("/tts/")).toBe("/tts/ort/");
-    expect(_defaultOrtAssetBase("/tts")).toBe("/tts/ort/");
   });
 });
 

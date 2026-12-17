@@ -39,8 +39,7 @@ runtime, new asset layout). Package versions are set; not yet published.
   Lukas, Paul). Pico's German was trained on espeak-ng output; the new
   rule-based G2P (`german_kitten.py`, mirrored by `g2p_de.js`) writes the
   same phoneme set (vowel length, stress, schwa, r-variants, prefix /
-  compound / suffix splitting) without espeak. `german.py` stays as the
-  VITS-training G2P.
+  compound / suffix splitting) without espeak.
 - **`@dittli/tts-de`: titles.** All-caps words are read as words when they
   can be pronounced in German (NASA, DER GROSSE TAG, SUPERPAPAGEI) and
   spelled otherwise (TV, ARD; a short spell list covers ADAC, USA, ...);
@@ -57,12 +56,19 @@ runtime, new asset layout). Package versions are set; not yet published.
 - `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
   their metadata from `scripts/build_kitten_pack.py`.
 - `@dittli/tts-core/ort-wasm/` and `copy-ort-wasm.js`: the package no longer
-  bundles the 12 MB ORT WebAssembly. VITS packs load onnxruntime-web on
-  demand; serve its `ort-wasm-simd-threaded.{mjs,wasm}` at `ortAssetBase`.
+  bundles the 12 MB ORT WebAssembly.
+- **VITS support and the `onnxruntime-web` dependency** of `@dittli/tts-core`:
+  packs must be `kitten2`. Options `ortAssetBase` and `executionProviders`
+  are gone; `verbose` now only logs a failed warm-up.
+- **The TinyTTS-derived Python package**: VITS model, training, ONNX export,
+  English G2P, symbol table, checkpoints (`G.pth`, `G_de.pth`), `tools/`,
+  data/training scripts and their docs. The Python side is now dev tooling
+  (German G2P source of truth, tests, pack/engine builds) and is not
+  published to PyPI. All of it remains in the git history.
 
 ### Added
 - **`@dittli/tts-core`: `kitten2` model architecture** selected by
-  `metadata.architecture`; VITS packs are unchanged. Voices via the existing
+  `metadata.architecture`. Voices via the existing
   `speaker` option, listed by `DittliTTS.voices()`.
 - **`@dittli/tts-core`: `stream()`** yields each run with its gap as soon as
   it is ready; `runtime()` reports the engine build, threads and isolation;

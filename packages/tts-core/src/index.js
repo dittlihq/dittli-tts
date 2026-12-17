@@ -15,7 +15,6 @@
 import { createAudioContext, playStream } from "./audio.js";
 import { Engine } from "./engine.js";
 import {
-  _defaultOrtAssetBase,
   _getLanguagePack,
   _normalizeLanguage,
   _resolveAsset,
@@ -38,8 +37,6 @@ export class DittliTTS {
     this._assetBase = opts.assetBase;
     this._engineBase = opts.engineBase || _resolveAsset(opts.assetBase, "engine/");
     this._threads = opts.threads;
-    this._ortAssetBase = opts.ortAssetBase || _defaultOrtAssetBase(opts.assetBase);
-    this._executionProviders = opts.executionProviders || ["wasm"];
     this._verbose = opts.verbose === true;
     this._onProgress = opts.onProgress || null;
     this._skipWarmup = opts.skipWarmup === true;
@@ -126,11 +123,6 @@ export class DittliTTS {
       assetBase: this._assetBase,
       engineBase: this._engineBase,
       threads: this._threads,
-      ort: {
-        wasmPaths: this._ortAssetBase,
-        verbose: this._verbose,
-        executionProviders: this._executionProviders,
-      },
     });
     await engine.load({ signal, onProgress: this._onProgress });
     return engine;
@@ -225,16 +217,14 @@ export class DittliTTS {
 
   /**
    * What runs a loaded language: for Kitten packs `{ build, threads, relaxed, isolated }`
-   * (isolated: the page is cross-origin isolated, which threads need); null for VITS packs.
+   * (isolated: the page is cross-origin isolated, which threads need).
    */
   runtime(language) {
     const lang = _normalizeLanguage(language || this._primaryLanguage);
     const engine = this._engines.get(lang);
     if (!engine) throw new Error(`DittliTTS: language "${lang}" is not loaded`);
     const i = engine.runtime;
-    return i
-      ? { build: i.build, threads: i.threads, relaxed: i.relaxed, isolated: i.isolated }
-      : null;
+    return { build: i.build, threads: i.threads, relaxed: i.relaxed, isolated: i.isolated };
   }
 
   /** Stop any current playback without disposing the engine. */
@@ -243,7 +233,7 @@ export class DittliTTS {
     this._currentPlayController = null;
   }
 
-  /** Stop the engine workers (and any ORT sessions) and close the AudioContext. */
+  /** Stop the engine workers and close the AudioContext. */
   async dispose() {
     this._disposed = true;
     this.stop();

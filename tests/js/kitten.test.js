@@ -1,7 +1,7 @@
 /**
  * Kitten TTS 2 adapter: token recipe, post-processing parity with
  * kittenml's numpy code (fixture generated from kittenml 0.9.9
- * `_chunk`), fp16 voice decoding, and DittliTTS dispatch with mocked ORT.
+ * `_chunk`), fp16 voice decoding, and DittliTTS dispatch with a mocked engine.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";

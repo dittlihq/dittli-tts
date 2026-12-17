@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import re
 
-from .german import normalize_text
+from .german_utils.abbreviations import expand_abbreviations
+from .german_utils.number_norm import normalize_numbers
+from .initialisms import expand_initialisms
 
 PRIMARY, SECONDARY = "ˈ", "ˌ"
 MAX_PHON = 350
@@ -827,7 +829,7 @@ def normalize(text: str) -> str:
     text = re.sub(r"\s*€", " Euro", text)
     text = re.sub(r"\s*\$", " Dollar", text)
     text = text.replace("&", " und ")
-    return normalize_text(text)
+    return normalize_numbers(expand_abbreviations(expand_initialisms(text)))
 
 
 _TOKEN = re.compile(r"[a-zäöüß]+(?:['’-][a-zäöüß]+)*|[.,!?;:…“”\"()]")

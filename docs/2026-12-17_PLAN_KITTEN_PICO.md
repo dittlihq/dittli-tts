@@ -444,8 +444,7 @@ min(4, cores - 1)), wiring the engine into tts-core as the kitten2 backend.
 ### Release state (2026-12-17): 2.0.0 ready, not published
 
 - tts-core runs kitten2 packs on the engine (worker; threads when isolated;
-  in-process in Node). onnxruntime-web is imported only for VITS packs and
-  its WebAssembly is no longer bundled.
+  in-process in Node). VITS support and onnxruntime-web are removed.
 - Packs ship `model.weights` (int4); `build_kitten_pack.py` writes them and
   reproduces the committed German assets byte for byte.
 - English engine int4: Whisper-small WER 1.45% on 50 held-out sentences
@@ -456,15 +455,19 @@ min(4, cores - 1)), wiring the engine into tts-core as the kitten2 backend.
 - Browser end to end through tts-core: threaded build with COOP/COEP
   (3 threads), single-thread without; `stream()` and `synthesize()` agree.
 
-Still open before `npm publish`: NOTICE attribution for KittenML's
-Kitten TTS 2 Pico (Apache-2.0) in the repository and in the two packs;
-numbers on real phones.
+- NOTICE credits KittenML, misaki and CMUdict in the repository and all
+  three packages.
 
-### Phase 3: make Kitten the default
+Still open before `npm publish`: numbers on real phones.
 
-After a release or two: Kitten packs become default, VITS packs and the
-Python training pipeline are frozen or removed. Major version bump on all
-npm packages. Decide the fate of the PyPI package separately.
+### Phase 3: Kitten only (done in 2.0.0)
+
+Instead of a transition period, 2.0.0 drops the TinyTTS-derived code: the
+VITS model and runtime path, the Python training and inference package,
+checkpoints, tools and their docs. The Python side keeps only the German
+G2P source of truth, its tests and the build scripts, and is not
+published to PyPI. Everything removed is in the git history before this
+change.
 
 ---
 

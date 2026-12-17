@@ -12,8 +12,6 @@ export interface AssetLayout {
   assetBase: string;
   /** Directory with the engine files (`tts-core/engine/`). Defaults to `${assetBase}engine/`. */
   engineBase?: string;
-  /** VITS packs only: base for the ORT WASMs. Defaults to `${assetBase}ort/`. */
-  ortAssetBase?: string;
 }
 
 export interface DittliTTSOptions extends AssetLayout {
@@ -24,10 +22,8 @@ export interface DittliTTSOptions extends AssetLayout {
    * otherwise the engine runs single-threaded. Default: min(4, cores - 1).
    */
   threads?: number;
-  /** VITS packs only. Default false: ORT's warning chatter is suppressed. */
+  /** Default false. When true, a failed warm-up is logged with console.warn. */
   verbose?: boolean;
-  /** VITS packs only. Defaults to ["wasm"]. */
-  executionProviders?: string[];
   /** Per-asset download progress. */
   onProgress?: (e: AssetProgressEvent) => void;
   /** Default false. When true, init() skips the warm-up (and the engine's one-time tile tuning). */
@@ -50,7 +46,7 @@ export interface SpeakOptions {
   /** Cancels asset fetches and synthesis; a run already computing finishes in the background. */
   signal?: AbortSignal;
   speed?: number;
-  /** VITS: speaker name from metadata.spk2id. Kitten: voice key or name, any case. */
+  /** Voice key or name, any case. */
   speaker?: string;
   /** Extra custom pronunciations for this call; override the instance's on the same key. */
   lexicon?: Lexicon;
@@ -88,17 +84,6 @@ export interface AudioRun extends DecodedAudio {
   ms: number;
 }
 
-export interface ModelMetadata {
-  language: string;
-  language_id: number;
-  tone_offset: number;
-  sample_rate: number;
-  symbols: string[];
-  phoneme_set?: string;
-  n_speakers?: number;
-  spk2id?: Record<string, number>;
-}
-
 export interface KittenVoiceEntry extends VoiceInfo {
   /** Relative path under `assetBase`: style table, [style_rows, style_dim] row-major. */
   file: string;
@@ -118,15 +103,9 @@ export interface KittenModelMetadata {
   voices: KittenVoiceEntry[];
 }
 
-/** Kitten packs: phoneme strings, one model run each. */
+/** Phoneme strings, one model run each. */
 export interface KittenG2PResult {
   chunks: string[];
-}
-
-export interface G2PResult {
-  phones: string[];
-  tones: number[];
-  word2ph?: number[];
 }
 
 export interface G2PPrepareOptions {
@@ -137,8 +116,8 @@ export interface G2PPrepareOptions {
 
 export type G2PFunction = ((
   text: string,
-  opts?: { symbolSet?: Set<string>; padStartEnd?: boolean; vocab?: Record<string, number> },
-) => G2PResult | KittenG2PResult) & {
+  opts?: { vocab?: Record<string, number> },
+) => KittenG2PResult) & {
   /** Loader for assets that should be fetched on first use. */
   prepare?: (opts: G2PPrepareOptions) => Promise<void>;
 };
@@ -166,10 +145,10 @@ export class DittliTTS {
   play(text: string, opts?: SpeakOptions): Promise<void>;
   /** Set (or with null, clear) the custom pronunciations of a language. */
   setLexicon(language: LanguageCode, entries: Lexicon | null): void;
-  /** Voices of a loaded language; [] for single-voice packs. */
+  /** Voices of a loaded language. */
   voices(language?: LanguageCode): VoiceInfo[];
-  /** How a loaded language runs; null for VITS packs. */
-  runtime(language?: LanguageCode): RuntimeInfo | null;
+  /** How a loaded language runs. */
+  runtime(language?: LanguageCode): RuntimeInfo;
   stop(): void;
   dispose(): Promise<void>;
 

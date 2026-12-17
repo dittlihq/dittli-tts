@@ -8,7 +8,6 @@ const MANIFEST = {
     "src/index.d.ts",
     "src/internal.js",
     "src/internal.d.ts",
-    "src/ort.js",
     "src/audio.js",
     "src/engine.js",
     "src/kitten.js",

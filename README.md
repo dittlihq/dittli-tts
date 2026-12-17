@@ -13,8 +13,8 @@
 Speech synthesis computed in the browser: Kitten TTS 2 Pico (KittenML, Apache-2.0) on a
 dependency-free Rust/WebAssembly engine, 4.3 MB of int4 weights per language, 24 kHz, CPU only.
 
-Dittli TTS extends the original TinyTTS with German language support, a full adversarial training
-pipeline (Python), and a browser runtime.
+Version 2 replaces the TinyTTS-derived VITS model, its Python training stack and the
+onnxruntime-web runtime; they remain in the git history.
 
 ## Languages (npm)
 
@@ -131,72 +131,6 @@ The German pack also reads all-caps words as words when they can be
 pronounced (NASA, DER GROSSE TAG) and spells the rest (TV, ARD); a spaced
 dash becomes a short pause, like brackets.
 
-### VITS models (custom packs)
-
-Packs whose metadata says `"architecture": "vits"` (models exported by the
-Python package) still run on onnxruntime-web, which is loaded only when such
-a pack is. Serve `ort-wasm-simd-threaded.{mjs,wasm}` from
-`node_modules/onnxruntime-web/dist/` at `ortAssetBase` (default
-`${assetBase}ort/`). `verbose: true` keeps ORT's warnings, which are
-suppressed by default.
-
-For Python / Node-side inference, use the Python package below.
-
-## Python
-
-```bash
-pip install dittli-tts
-```
-
-```python
-from dittli_tts import DittliTTS
-
-tts = DittliTTS(checkpoint_path='checkpoints/G.pth')
-tts.speak('Hello, world!', output_path='hello.wav')
-```
-
-German inference (requires a trained German checkpoint):
-
-```bash
-python -m dittli_tts.inference.engine \
-    --lang DE --checkpoint checkpoints_de/G.pth \
-    --text "Guten Morgen, wie geht es dir?"
-```
-
-## Training
-
-See [docs/2026-04-28_TRAINING_DE.md](docs/2026-04-28_TRAINING_DE.md) for the full cloud training guide (Modal, Kaggle, Vast.ai).
-
-**German fine-tune from the English checkpoint:**
-
-```bash
-bash scripts/setup_de_data.sh
-python -m dittli_tts.data.preprocess \
-    --metadata data/thorsten/metadata.csv \
-    --wavs-dir data/thorsten/wavs
-python scripts/finetune_de.py \
-    --metadata data/thorsten/metadata.csv \
-    --wavs-dir data/thorsten/wavs \
-    --english-ckpt checkpoints/G.pth \
-    --ckpt-dir checkpoints_de/
-```
-
-**English from scratch:**
-
-```bash
-bash scripts/setup_en_data.sh
-python -m dittli_tts.data.preprocess \
-    --metadata data/ljspeech/metadata.csv \
-    --wavs-dir data/ljspeech/wavs \
-    --language EN
-python scripts/train_en.py \
-    --metadata data/ljspeech/metadata.csv \
-    --wavs-dir data/ljspeech/wavs \
-    --ckpt-dir checkpoints_en/
-```
-
----
-
 ## Repository layout
 
 ```
@@ -206,37 +140,29 @@ packages/               npm workspace — three published packages
   tts-core/             @dittli/tts-core   runtime: Pico engine (wasm + worker), playback
   tts-en/               @dittli/tts-en     English: Kitten TTS 2 Pico + JS G2P
   tts-de/               @dittli/tts-de     German: Kitten TTS 2 Pico + JS G2P
-src/
-  dittli_tts/           Python package (training + Python inference)
-    inference/          ONNX export, engine
-    training/           trainer, losses, Modal cloud runner
-    data/               dataset loader, preprocessor
-    text/               G2P (English + German, german_kitten for the npm pack), symbol table
-    utils/              config, train config, checkpoint tools
+src/dittli_tts/text/    German G2P in Python, source of truth for packages/tts-de
 scripts/
   build_kitten_pack.py  builds a language pack's assets from Kitten TTS 2 Pico
-  gen_de_rules.py       regenerates German G2P rules JSON from Python source
-  finetune_de.py        German fine-tuning entry point
-  train_en.py           English from-scratch training entry point
-  setup_de_data.sh      downloads Thorsten Voice dataset
-  setup_en_data.sh      downloads LJSpeech dataset
-checkpoints/
-  G.pth                 English checkpoint (committed, ~17 MB)
-  symbols_v1_en.txt     symbol snapshot used by the German embedding remapper
-docs/                   training guides, session notes
+  export_kitten_engine.py  int4 engine weights from the upstream safetensors
+  dump_kitten_reference.py reference tensors for the engine's Rust test
+  gen_de_rules.py       regenerates German G2P rules JSON from the Python source
+  test-publish.sh       packs, installs and runs the tarballs in a scratch project
+examples/browser-vite/  minimal Vite app with the COOP/COEP headers
+tests/                  vitest (tests/js), pytest (unit + G2P parity)
+docs/                   plan and history notes
 ```
 
 ---
 
-## Architecture: Python as source of truth
+## Building the assets
 
 The npm packs run Kitten TTS 2 Pico (Apache-2.0). Their assets (int4
 engine weights, fp16 voice tables, metadata) are built from the upstream
 release:
 
 ```bash
-python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
-python scripts/build_kitten_pack.py de packages/tts-de/assets
+uv run python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
+uv run python scripts/build_kitten_pack.py de packages/tts-de/assets
 ```
 
 The engine (`crates/kitten-engine`) is committed as four WebAssembly builds
@@ -264,69 +190,28 @@ packages/tts-de/src/g2p_de_rules.json     ← generated
 parity test (`tests/parity/test_g2p_de_parity.py`). The JSON is committed:
 it is generated but cheap to regenerate and useful to diff.
 
-`src/dittli_tts/text/german.py` is the separate G2P used for VITS training
-in Python.
-
 ---
 
-## Onboarding
+## Development
 
-### Prerequisites
-
-- Node.js ≥ 18, npm ≥ 7
-- Python ≥ 3.10, [uv](https://github.com/astral-sh/uv)
-- GPU optional (CPU works for inference; GPU needed for training)
-
-### Dev setup
+Prerequisites: Node.js ≥ 18, Python ≥ 3.10 with [uv](https://github.com/astral-sh/uv),
+and a Rust toolchain for engine work.
 
 ```bash
 git clone https://github.com/dittlihq/dittli-tts.git
 cd dittli-tts
-
-# Python env
-uv sync
-
-# Node.js workspace (links all three packages together)
-npm install
+uv sync        # pytest, ruff, numpy
+npm install    # links @dittli/tts-core, -en, -de as a workspace
 ```
 
-`npm install` at the root links `@dittli/tts-core`, `@dittli/tts-en`, and `@dittli/tts-de` via the workspace symlinks, so you can `require('@dittli/tts-en')` immediately without publishing.
-
-### Running tests
-
 ```bash
-npm run test:unit        # Python unit tests (pytest tests/unit)
-npm run test:parity      # JS/Python G2P parity tests
-npm run test:integration # end-to-end inference tests
-```
-
-### Linting
-
-```bash
+npm test                 # pytest (unit + G2P parity) and vitest
+npm run test:js          # vitest only
+npm run engine:test      # Rust engine
+npm run test:publish     # pack, install and run the tarballs
 npm run lint             # biome (JS) + ruff (Python)
-npm run lint:fix         # auto-fix where possible
+npm run lint:fix
 ```
-
-### Adding a new language
-
-1. Add G2P logic in `src/dittli_tts/text/<lang>.py` and extend `symbols.py` with any new phonemes.
-2. Add the language to `language_id_map` and `language_tone_start_map` in `symbols.py`.
-3. Create `packages/tts-<lang>/` following the structure of `tts-en` or `tts-de`.
-4. Port the G2P logic to JavaScript (`src/g2p_<lang>.js`).
-5. Register it in `packages/tts-<lang>/src/index.js` via `DittliTTS.registerLanguage()`.
-
-### Exporting an ONNX model
-
-After training a new checkpoint:
-
-```bash
-python -m dittli_tts.inference.export \
-    --checkpoint checkpoints/G.pth \
-    --out models/dittli-en.onnx \
-    --lang EN
-```
-
-Place the resulting `.onnx` next to its sidecar JSON when distributing or testing locally.
 
 ---
 

@@ -1,5 +1,5 @@
 /**
- * German text normalization shared by both G2P generations: initialisms,
+ * German text normalization: initialisms,
  * abbreviations, numbers. Mirrors dittli_tts/text/initialisms.py and
  * dittli_tts/text/german_utils/. The abbreviation table comes from
  * g2p_de_rules.json (scripts/gen_de_rules.py).

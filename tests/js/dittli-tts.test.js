@@ -1,39 +1,47 @@
 /**
- * High-level DittliTTS tests with mocked ORT, mocked fetch, and our
+ * High-level DittliTTS tests with a mocked engine, mocked fetch, and the
  * stub Web Audio API from setup.js.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("onnxruntime-web/wasm", () => {
-  class FakeTensor {
-    constructor(type, data, shape) {
-      this.type = type;
-      this.data = data;
-      this.dims = shape;
+const engineRuns = [];
+
+vi.mock("../../packages/tts-core/src/pico.js", () => {
+  class FakeEngine {
+    static async create() {
+      return new FakeEngine();
+    }
+    info = { build: "kitten.wasm", threads: 1, relaxed: false, isolated: false };
+    async synthesize(tokens) {
+      engineRuns.push(tokens.length);
+      return {
+        wav: new Float32Array(tokens.length * 100),
+        durations: Uint32Array.from({ length: tokens.length }, () => 2),
+        ms: 1,
+      };
+    }
+    async autotune() {
+      return { tile: 2, ms: [] };
+    }
+    async setTile() {}
+    terminate() {
+      this.terminated = true;
     }
   }
-  const InferenceSession = {
-    create: vi.fn(async () => ({
-      run: vi.fn(async () => ({ audio: { data: new Float32Array(8) } })),
-      release: vi.fn(async () => {}),
-    })),
-  };
-  return {
-    InferenceSession,
-    Tensor: FakeTensor,
-    env: { wasm: { wasmPaths: undefined } },
-  };
+  return { KittenEngine: FakeEngine };
 });
 
 function makeMeta(language = "xx") {
   return {
+    architecture: "kitten2",
     language,
-    language_id: 0,
-    tone_offset: 0,
-    sample_rate: 16000,
-    symbols: ["_", "a", "b", "UNK"],
-    spk2id: {},
+    sample_rate: 24000,
+    vocab: { a: 43, b: 44 },
+    end_token: 10,
+    style_dim: 2,
+    style_rows: 4,
+    voices: [{ key: "v", name: "V", file: `${language}/voices/v.bin`, dtype: "float32" }],
   };
 }
 
@@ -61,13 +69,8 @@ function jsonResp(obj) {
   };
 }
 
-function modelResp() {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => ({}),
-    arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
-  };
+function bytesResp(buf) {
+  return { ok: true, status: 200, json: async () => ({}), arrayBuffer: async () => buf };
 }
 
 async function freshCore() {
@@ -83,7 +86,8 @@ async function freshCore() {
 function makeRoutes(lang = "xx") {
   return {
     [`/tts/${lang}/metadata.json`]: jsonResp(makeMeta(lang)),
-    [`/tts/${lang}/model.onnx`]: modelResp(),
+    [`/tts/${lang}/model.weights`]: bytesResp(new Uint8Array([1, 2, 3]).buffer),
+    [`/tts/${lang}/voices/v.bin`]: bytesResp(new Float32Array(8).buffer),
   };
 }
 
@@ -106,7 +110,7 @@ describe("DittliTTS constructor", () => {
     const { core, internal } = await freshCore();
     const pack = {
       language: "xx",
-      g2p: () => ({ phones: [], tones: [] }),
+      g2p: () => ({ chunks: [] }),
       assets: { metadata: "xx/m", model: "xx/o" },
     };
     new core.DittliTTS({ language: "xx", assetBase: "/tts/", packs: [pack] });
@@ -123,13 +127,15 @@ describe("DittliTTS constructor", () => {
 describe("DittliTTS.init", () => {
   it("loads the primary language and runs a warmup synth", async () => {
     const { core, internal } = await freshCore();
+    localStorage.clear();
+    engineRuns.length = 0;
     const pack = {
       language: "xx",
       g2p: Object.assign(
-        vi.fn(() => ({ phones: ["a"], tones: [0] })),
+        vi.fn(() => ({ chunks: ["a"] })),
         { prepare: vi.fn(async () => {}) },
       ),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     };
     internal.registerLanguagePack(pack);
     installFetch(makeRoutes());
@@ -138,17 +144,18 @@ describe("DittliTTS.init", () => {
     await tts.init();
 
     expect(pack.g2p.prepare).toHaveBeenCalledTimes(1);
-    // Warmup ran => g2p invoked at least once for the "a" warmup call.
-    expect(pack.g2p).toHaveBeenCalled();
+    // No cached tile: the warmup tunes the engine instead of synthesising.
+    expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBe("2");
   });
 
   it("skips warmup when skipWarmup is true", async () => {
     const { core, internal } = await freshCore();
-    const g2p = vi.fn(() => ({ phones: ["a"], tones: [0] }));
+    const g2p = vi.fn(() => ({ chunks: ["a"] }));
+    localStorage.clear();
     internal.registerLanguagePack({
       language: "xx",
       g2p,
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     });
     installFetch(makeRoutes());
 
@@ -159,14 +166,15 @@ describe("DittliTTS.init", () => {
     });
     await tts.init();
     expect(g2p).not.toHaveBeenCalled();
+    expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBeNull();
   });
 
   it("is idempotent on success", async () => {
     const { core, internal } = await freshCore();
     internal.registerLanguagePack({
       language: "xx",
-      g2p: () => ({ phones: ["a"], tones: [0] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      g2p: () => ({ chunks: ["a"] }),
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     });
     installFetch(makeRoutes());
     const tts = new core.DittliTTS({ language: "xx", assetBase: "/tts/", skipWarmup: true });
@@ -181,8 +189,8 @@ describe("DittliTTS.init", () => {
     const { core, internal } = await freshCore();
     internal.registerLanguagePack({
       language: "xx",
-      g2p: () => ({ phones: ["a"], tones: [0] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      g2p: () => ({ chunks: ["a"] }),
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     });
 
     let failOnce = true;
@@ -207,28 +215,28 @@ describe("DittliTTS.loadLanguage", () => {
     const { core, internal } = await freshCore();
     internal.registerLanguagePack({
       language: "xx",
-      g2p: () => ({ phones: [], tones: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      g2p: () => ({ chunks: [] }),
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     });
     installFetch(makeRoutes());
     const tts = new core.DittliTTS({ language: "xx", assetBase: "/tts/", skipWarmup: true });
 
     await Promise.all([tts.loadLanguage("xx"), tts.loadLanguage("xx"), tts.loadLanguage("xx")]);
-    // Two fetches: metadata + model. Concurrent calls share the in-flight promise.
-    expect(globalThis.fetch.mock.calls.length).toBe(2);
+    // metadata + model + default voice; concurrent calls share the in-flight promise.
+    expect(globalThis.fetch.mock.calls.length).toBe(3);
   });
 
   it("loads a second language onto the same instance", async () => {
     const { core, internal } = await freshCore();
     const xxPack = {
       language: "xx",
-      g2p: () => ({ phones: [], tones: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      g2p: () => ({ chunks: [] }),
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     };
     const yyPack = {
       language: "yy",
-      g2p: () => ({ phones: [], tones: [] }),
-      assets: { metadata: "yy/metadata.json", model: "yy/model.onnx" },
+      g2p: () => ({ chunks: [] }),
+      assets: { metadata: "yy/metadata.json", model: "yy/model.weights" },
     };
     internal.registerLanguagePack(xxPack);
     internal.registerLanguagePack(yyPack);
@@ -256,8 +264,8 @@ describe("DittliTTS.synthesize + play", () => {
     const { core, internal } = await freshCore();
     internal.registerLanguagePack({
       language,
-      g2p: () => ({ phones: ["a", "b"], tones: [0, 0] }),
-      assets: { metadata: `${language}/metadata.json`, model: `${language}/model.onnx` },
+      g2p: () => ({ chunks: ["ab"] }),
+      assets: { metadata: `${language}/metadata.json`, model: `${language}/model.weights` },
     });
     installFetch(makeRoutes(language));
     const tts = new core.DittliTTS({
@@ -273,7 +281,7 @@ describe("DittliTTS.synthesize + play", () => {
     const { tts } = await makeReady();
     const out = await tts.synthesize("hello");
     expect(out.samples).toBeInstanceOf(Float32Array);
-    expect(out.sampleRate).toBe(16000);
+    expect(out.sampleRate).toBe(24000);
   });
 
   it("plays through to completion", async () => {
@@ -300,17 +308,19 @@ describe("DittliTTS.synthesize + play", () => {
 });
 
 describe("DittliTTS.dispose", () => {
-  it("releases sessions and prevents further use", async () => {
+  it("stops the engine and prevents further use", async () => {
     const { core, internal } = await freshCore();
     internal.registerLanguagePack({
       language: "xx",
-      g2p: () => ({ phones: [], tones: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      g2p: () => ({ chunks: [] }),
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     });
     installFetch(makeRoutes());
     const tts = new core.DittliTTS({ language: "xx", assetBase: "/tts/", skipWarmup: true });
     await tts.init();
+    const runner = tts._engines.get("xx")._kitten.runner;
     await tts.dispose();
+    expect(runner.terminated).toBe(true);
     expect(tts._disposed).toBe(true);
     expect(tts._engines.size).toBe(0);
     await expect(tts.synthesize("a")).rejects.toThrow(/disposed/);
@@ -324,8 +334,8 @@ describe("DittliTTS.preloadWhenIdle", () => {
     const { core, internal } = await freshCore();
     internal.registerLanguagePack({
       language: "xx",
-      g2p: () => ({ phones: [], tones: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.onnx" },
+      g2p: () => ({ chunks: [] }),
+      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
     });
     installFetch(makeRoutes());
     const tts = await core.DittliTTS.preloadWhenIdle({
@@ -335,37 +345,5 @@ describe("DittliTTS.preloadWhenIdle", () => {
     });
     expect(tts).toBeInstanceOf(core.DittliTTS);
     expect(tts._engines.has("xx")).toBe(true);
-  });
-});
-
-describe("ORT log suppression", () => {
-  it("raises ORT's log level to 'error' and sessions to severity 3 by default", async () => {
-    vi.resetModules();
-    const ort = await import("../../packages/tts-core/src/ort.js");
-    const ortMod = await import("onnxruntime-web/wasm");
-
-    ort.configureOrt({ wasmPaths: "/tts/ort/" });
-    expect(ortMod.env.logLevel).toBe("error");
-
-    await ort.createSession(new Uint8Array([1, 2, 3]), {});
-    expect(ortMod.InferenceSession.create).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ logSeverityLevel: 3 }),
-    );
-  });
-
-  it("keeps warnings when verbose", async () => {
-    vi.resetModules();
-    const ort = await import("../../packages/tts-core/src/ort.js");
-    const ortMod = await import("onnxruntime-web/wasm");
-
-    ort.configureOrt({ verbose: true });
-    expect(ortMod.env.logLevel).toBe("warning");
-
-    await ort.createSession(new Uint8Array([1, 2, 3]), {});
-    expect(ortMod.InferenceSession.create).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ logSeverityLevel: 0 }),
-    );
   });
 });

@@ -48,7 +48,7 @@ jobs:
           enable-cache: true
 
       - name: Install Python dependencies
-        run: uv sync --extra dev
+        run: uv sync
 
       - name: Run Python tests
         run: uv run pytest

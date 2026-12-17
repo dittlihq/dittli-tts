@@ -60,13 +60,6 @@ export function _resolveAsset(base, rel) {
 }
 
 /**
- * Default ORT asset base derived from `assetBase`: `${assetBase}ort/`.
- */
-export function _defaultOrtAssetBase(assetBase) {
-  return _resolveAsset(assetBase, "ort/");
-}
-
-/**
  * Convert an `AbortSignal`'s state into an Error suitable for rejecting a
  * Promise. Mirrors what the DOM does for AbortSignal-aware APIs.
  */

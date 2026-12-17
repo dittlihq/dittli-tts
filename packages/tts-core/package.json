@@ -51,8 +51,5 @@
   "bugs": {
     "url": "https://github.com/dittlihq/dittli-tts/issues"
   },
-  "homepage": "https://github.com/dittlihq/dittli-tts#readme",
-  "dependencies": {
-    "onnxruntime-web": "^1.26.0"
-  }
+  "homepage": "https://github.com/dittlihq/dittli-tts#readme"
 }

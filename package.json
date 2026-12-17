@@ -5,15 +5,14 @@
   "workspaces": [
     "packages/*"
   ],
-  "description": "Monorepo for DittliTTS — ultra-lightweight Node.js + Python TTS.",
+  "description": "Monorepo for DittliTTS: browser text-to-speech on a Rust/WebAssembly engine.",
   "keywords": [
     "tts",
     "text-to-speech",
     "speech-synthesis",
-    "onnx",
-    "lightweight",
-    "node-tts",
-    "edge-tts",
+    "kitten-tts",
+    "webassembly",
+    "browser",
     "offline-tts"
   ],
   "author": "Dittli TTS Contributors",
@@ -27,12 +26,10 @@
   },
   "homepage": "https://github.com/dittlihq/dittli-tts#readme",
   "scripts": {
-    "test": "pytest",
+    "test": "pytest && vitest run",
     "test:unit": "pytest tests/unit",
     "test:parity": "pytest tests/parity",
-    "test:integration": "pytest tests/integration",
-    "test:slow": "pytest -m slow",
-    "test:all": "pytest -m '' && vitest run",
+    "test:all": "pytest && vitest run && cargo test --release --manifest-path crates/kitten-engine/Cargo.toml",
     "test:js": "vitest run",
     "test:js:watch": "vitest",
     "test:publish": "bash scripts/test-publish.sh",
@@ -44,8 +41,7 @@
     "g2p:gen": "python scripts/gen_de_rules.py",
     "engine:build": "bash crates/kitten-engine/build-wasm.sh",
     "engine:test": "cargo test --release --manifest-path crates/kitten-engine/Cargo.toml",
-    "engine:weights": "python scripts/export_kitten_engine.py",
-    "export:onnx": "python -m dittli_tts.inference.export"
+    "engine:weights": "python scripts/export_kitten_engine.py"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.13",
