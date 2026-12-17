@@ -103,3 +103,6 @@ profile_dittli.py
 verify_speed_claims.py
 get_params.py
 get_supertonic_sample.py
+
+# Rust
+crates/*/target/
