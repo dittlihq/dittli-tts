@@ -59,6 +59,13 @@ export function _resolveAsset(base, rel) {
   return `${normalized}${relTrimmed}`;
 }
 
+/** `fetch` that throws on a non-2xx status. */
+export async function _fetchOk(url, signal) {
+  const res = await fetch(url, signal ? { signal } : undefined);
+  if (!res.ok) throw new Error(`Fetch failed (${res.status}) for ${url}`);
+  return res;
+}
+
 /**
  * Convert an `AbortSignal`'s state into an Error suitable for rejecting a
  * Promise. Mirrors what the DOM does for AbortSignal-aware APIs.

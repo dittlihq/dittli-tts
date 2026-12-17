@@ -1,31 +1,27 @@
 /**
- * Per-language `Engine` — owns the model runner + its metadata, the
- * resolved language pack, and the inference call. Packs run on the Pico
- * engine (./pico.js).
+ * Per-language `Engine`: one language pack's metadata, voices and Pico
+ * engine runner (./pico.js), and run-by-run synthesis.
  *
- * `DittliTTS` keeps a `Map<normalizedLang, Engine>` and dispatches
- * `synthesize()` calls to the engine for the requested language.
+ * Per run the engine takes token ids, a 256-float style vector and the
+ * speed, and returns the waveform and per-token frame durations; see
+ * ./kitten.js for the token recipe and post-processing.
+ *
+ * `DittliTTS` keeps a `Map<normalizedLang, Engine>` of loaded engines.
  */
 
-import { _resolveAsset } from "./internal.js";
-import { KittenModel, phonemesToTokens, validateKittenMetadata } from "./kitten.js";
+import { _abortError, _fetchOk, _resolveAsset } from "./internal.js";
+import {
+  concatRuns,
+  float16ToFloat32,
+  phonemesToTokens,
+  postprocessRun,
+  validateKittenMetadata,
+} from "./kitten.js";
 import { KittenEngine } from "./pico.js";
 
 // language-neutral warm-up text (unknown symbols are skipped)
 const PROBE_PHONEMES = "həlˈoʊ, ðɪs ɪz ɐ ʃˈɔɾt tˈɛst ʊf ðə spˈitʃ ˈɛnʤən.";
 const TILE_KEY = "dittli-tts:pico-tile:";
-
-async function _fetchJson(url, signal) {
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) throw new Error(`Fetch failed (${res.status}) for ${url}`);
-  return await res.json();
-}
-
-async function _fetchArrayBuffer(url, signal) {
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) throw new Error(`Fetch failed (${res.status}) for ${url}`);
-  return await res.arrayBuffer();
-}
 
 export class Engine {
   constructor({ pack, assetBase, engineBase, threads }) {
@@ -33,67 +29,117 @@ export class Engine {
     this.assetBase = assetBase;
     this.engineBase = engineBase;
     this.threads = threads;
-    this.metadata = null;
-    this._kitten = null;
+    this.meta = null;
+    this.runner = null;
+    this._voices = new Map();
+    this._voiceLoads = new Map();
+    this._byName = new Map();
   }
 
-  get architecture() {
-    return this.metadata?.architecture ?? null;
+  get loaded() {
+    return this.runner !== null;
   }
 
-  /** Voices of the loaded pack. */
+  /** Engine build in use, e.g. "kitten-mt-relaxed.wasm", with threads and isolation. */
+  get runtime() {
+    return this.runner.info;
+  }
+
   get voices() {
-    return this._kitten ? this._kitten.voices : [];
+    return this.meta.voices.map(({ key, name, description }) => ({ key, name, description }));
   }
 
+  /** Fetches metadata and weights together, then starts the engine, the default voice and the G2P. */
   async load({ signal, onProgress } = {}) {
+    const language = this.pack.language;
     const metadataUrl = _resolveAsset(this.assetBase, this.pack.assets.metadata);
     const modelUrl = _resolveAsset(this.assetBase, this.pack.assets.model);
 
-    const raw = await _fetchJson(metadataUrl, signal);
-    if (raw.architecture !== "kitten2") {
-      throw new Error(`Unsupported model architecture "${raw.architecture}": ${metadataUrl}`);
+    const [meta, weights] = await Promise.all([
+      _fetchOk(metadataUrl, signal)
+        .then((r) => r.json())
+        .then((raw) => {
+          const m = validateKittenMetadata(raw, metadataUrl);
+          onProgress?.({ asset: "metadata", language, loaded: 1, total: 1 });
+          return m;
+        }),
+      _fetchOk(modelUrl, signal)
+        .then((r) => r.arrayBuffer())
+        .then((buf) => {
+          onProgress?.({ asset: "model", language, loaded: buf.byteLength, total: buf.byteLength });
+          return buf;
+        }),
+    ]);
+    this.meta = meta;
+    for (const v of meta.voices) {
+      this._byName.set(v.key.toLowerCase(), v);
+      if (v.name) this._byName.set(v.name.toLowerCase(), v);
     }
-    const meta = validateKittenMetadata(raw, metadataUrl);
-    const kitten = new KittenModel({ meta, pack: this.pack, assetBase: this.assetBase });
-    this.metadata = meta;
-    if (onProgress) {
-      onProgress({ asset: "metadata", language: this.pack.language, loaded: 1, total: 1 });
-    }
+    this.defaultVoice = meta.default_voice || meta.voices[0].key;
 
-    const modelBytes = new Uint8Array(await _fetchArrayBuffer(modelUrl, signal));
-    if (onProgress) {
-      onProgress({
-        asset: "model",
-        language: this.pack.language,
-        loaded: modelBytes.byteLength,
-        total: modelBytes.byteLength,
-      });
+    const runner = KittenEngine.create({ base: this.engineBase, weights, threads: this.threads });
+    try {
+      await Promise.all([
+        runner,
+        this.loadVoice(this.resolveVoice(undefined), signal),
+        this.pack.g2p.prepare?.({ assetBase: this.assetBase, signal, onProgress }),
+      ]);
+    } catch (e) {
+      runner.then(
+        (r) => r.terminate(),
+        () => {},
+      );
+      throw e;
     }
+    this.runner = await runner;
+  }
 
-    kitten.runner = await KittenEngine.create({
-      base: this.engineBase,
-      weights: modelBytes.buffer,
-      threads: this.threads,
-    });
-    await kitten.load({ signal });
-    this._kitten = kitten;
-
-    if (typeof this.pack.g2p.prepare === "function") {
-      await this.pack.g2p.prepare({ assetBase: this.assetBase, signal, onProgress });
+  resolveVoice(speaker) {
+    if (speaker === undefined || speaker === null) return this._byName.get(this.defaultVoice);
+    const v = this._byName.get(String(speaker).toLowerCase());
+    if (!v) {
+      const names = this.meta.voices.map((x) => x.name || x.key).join(", ");
+      throw new Error(`Unknown voice "${speaker}" for "${this.meta.language}". Voices: ${names}`);
     }
+    return v;
+  }
+
+  async loadVoice(voice, signal) {
+    if (this._voices.has(voice.key)) return this._voices.get(voice.key);
+    if (!this._voiceLoads.has(voice.key)) {
+      const p = this._fetchVoice(voice, signal).finally(() => this._voiceLoads.delete(voice.key));
+      this._voiceLoads.set(voice.key, p);
+    }
+    return this._voiceLoads.get(voice.key);
+  }
+
+  async _fetchVoice(voice, signal) {
+    const url = _resolveAsset(this.assetBase, voice.file);
+    const buf = await (await _fetchOk(url, signal)).arrayBuffer();
+    const expected = this.meta.style_rows * this.meta.style_dim;
+    const table =
+      voice.dtype === "float16" ? float16ToFloat32(new Uint16Array(buf)) : new Float32Array(buf);
+    if (table.length !== expected) {
+      throw new Error(`voice "${voice.key}" has ${table.length} values, expected ${expected}`);
+    }
+    this._voices.set(voice.key, table);
+    return table;
+  }
+
+  _style(table, tokenCount) {
+    const dim = this.meta.style_dim;
+    const row = Math.min(tokenCount - 1, this.meta.style_rows - 1);
+    return table.slice(row * dim, (row + 1) * dim);
   }
 
   /**
-   * Gets the kernels compiled and hot before the first real request. Kitten: times the engine's
+   * Gets the kernels compiled and hot before the first real request: times the engine's
    * convolution tiles once per device and build (cached in localStorage where available).
    */
   async warmup() {
-    const k = this._kitten;
-    const ids = phonemesToTokens(PROBE_PHONEMES, this.metadata.vocab, this.metadata.end_token);
-    const table = await k.loadVoice(k.resolveVoice(undefined));
-    const style = k._style(table, ids.length);
-    const key = TILE_KEY + k.runner.info.build;
+    const ids = phonemesToTokens(PROBE_PHONEMES, this.meta.vocab, this.meta.end_token);
+    const style = this._style(await this.loadVoice(this.resolveVoice(undefined)), ids.length);
+    const key = TILE_KEY + this.runner.info.build;
     let tile = null;
     try {
       tile = globalThis.localStorage?.getItem(key) ?? null;
@@ -101,11 +147,11 @@ export class Engine {
       // storage blocked
     }
     if (tile !== null && Number.isInteger(+tile)) {
-      await k.runner.setTile(+tile);
-      await k.runner.synthesize(ids, style, { seed: 1 });
+      await this.runner.setTile(+tile);
+      await this.runner.synthesize(ids, style, { seed: 1 });
       return;
     }
-    const { tile: best } = await k.runner.autotune(ids, style, { reps: 1 });
+    const { tile: best } = await this.runner.autotune(ids, style, { reps: 1 });
     try {
       globalThis.localStorage?.setItem(key, String(best));
     } catch {
@@ -113,34 +159,63 @@ export class Engine {
     }
   }
 
-  get loaded() {
-    return this._kitten?.runner != null;
-  }
-
-  /** Build the engine picked for this browser, e.g. "kitten-mt-relaxed.wasm". */
-  get runtime() {
-    return this._kitten?.runner?.info ?? null;
-  }
-
-  /** Run-by-run synthesis; see KittenModel.stream. */
-  async *stream(text, opts = {}) {
-    if (!this.loaded) {
-      throw new Error("Engine.stream called before load()");
+  /**
+   * Synthesises run by run. Each run comes out as soon as it is ready, with `gap`: the samples of
+   * silence that go before it, so a player that starts run i at the end of run i-1 plus `gap`
+   * plays exactly what `synthesize` returns. `phonemes` lists every run's length up front, which
+   * lets a player estimate how far ahead synthesis is.
+   */
+  async *stream(text, { speaker, speed = 1.0, signal } = {}) {
+    if (!this.loaded) throw new Error("Engine.stream called before load()");
+    const table = await this.loadVoice(this.resolveVoice(speaker), signal);
+    const { vocab, end_token: endToken, sample_rate: rate } = this.meta;
+    const { chunks } = this.pack.g2p(text, { vocab });
+    const gap = Math.round((this.meta.gap_seconds ?? 0.15) * rate);
+    const phonemes = chunks.map((c) => c.length);
+    for (let i = 0; i < chunks.length; i++) {
+      if (signal?.aborted) throw _abortError(signal);
+      const ids = phonemesToTokens(chunks[i], vocab, endToken);
+      // fresh excitation noise per run, as in the reference model
+      const seed = (Math.random() * 0xfffffffe + 1) >>> 0;
+      const t0 = performance.now();
+      const out = await _abortable(
+        this.runner.synthesize(ids, this._style(table, ids.length), { speed, seed }),
+        signal,
+      );
+      yield {
+        samples: postprocessRun(out.wav, out.durations, i === 0),
+        sampleRate: rate,
+        gap: i > 0 ? gap : 0,
+        index: i,
+        phonemes,
+        ms: performance.now() - t0,
+      };
     }
-    yield* this._kitten.stream(text, opts);
   }
 
-  async synthesize(text, { speaker, speed = 1.0, signal } = {}) {
-    if (!this.loaded) {
-      throw new Error("Engine.synthesize called before load()");
-    }
-    return this._kitten.synthesize(text, { speaker, speed, signal });
+  async synthesize(text, opts = {}) {
+    if (!this.loaded) throw new Error("Engine.synthesize called before load()");
+    return concatRuns(this.stream(text, opts), this.meta.sample_rate);
   }
 
   async dispose() {
-    if (this._kitten?.runner) {
-      this._kitten.runner.terminate();
-      this._kitten.runner = null;
-    }
+    this.runner?.terminate();
+    this.runner = null;
+  }
+}
+
+/** The engine cannot stop a run midway; an abort rejects at once and the run's result is dropped. */
+async function _abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) throw _abortError(signal);
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(_abortError(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([promise, aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
   }
 }

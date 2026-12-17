@@ -10,35 +10,10 @@ import {
   phonemesToTokens,
   postprocessRun,
 } from "../../packages/tts-core/src/kitten.js";
+import { fake, freshCore, installFetch, packAssets, packRoutes, resetFake } from "./fake-engine.js";
 import cases from "./fixtures/kitten_postprocess.json" with { type: "json" };
 
-const runCalls = [];
-const engineOpts = [];
-
-vi.mock("../../packages/tts-core/src/pico.js", () => {
-  class FakeEngine {
-    static async create(opts) {
-      engineOpts.push(opts);
-      return new FakeEngine();
-    }
-    info = { build: "kitten.wasm", threads: 1, relaxed: false, isolated: false };
-    async synthesize(tokens, style, opts) {
-      runCalls.push({ tokens: Array.from(tokens), style: Array.from(style), ...opts });
-      const t = tokens.length;
-      return {
-        wav: new Float32Array(t * 100).fill(0.5),
-        durations: Uint32Array.from({ length: t }, () => 2),
-        ms: 1,
-      };
-    }
-    async autotune() {
-      return { tile: 2, ms: [] };
-    }
-    async setTile() {}
-    terminate() {}
-  }
-  return { KittenEngine: FakeEngine };
-});
+vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
 
 describe("phonemesToTokens", () => {
   const vocab = { a: 43, b: 44, ",": 3, " ": 16 };
@@ -75,56 +50,12 @@ describe("float16ToFloat32", () => {
   });
 });
 
-function voiceBytes(rows, dim, fill) {
-  return new Float32Array(rows * dim).map((_, i) => fill + Math.floor(i / dim)).buffer;
-}
-
-function kittenMeta() {
-  return {
-    architecture: "kitten2",
-    language: "kx",
-    sample_rate: 24000,
-    vocab: { a: 43, b: 44, " ": 16, ",": 3 },
-    end_token: 10,
-    gap_seconds: 0.01,
-    style_dim: 4,
-    style_rows: 6,
-    default_voice: "ann",
-    voices: [
-      { key: "ann", name: "Ann", file: "kx/voices/ann.bin", dtype: "float32" },
-      { key: "bob", name: "Bob", file: "kx/voices/bob.bin", dtype: "float32" },
-    ],
-  };
-}
-
-async function readyKitten(g2p) {
-  vi.resetModules();
-  runCalls.length = 0;
-  const core = await import("../../packages/tts-core/src/index.js");
-  const internal = await import("../../packages/tts-core/src/internal.js");
-  internal._LANG_REGISTRY.clear();
-  internal.registerLanguagePack({
-    language: "kx",
-    g2p,
-    assets: { metadata: "kx/metadata.json", model: "kx/model.weights" },
-  });
-  const ok = (body) => ({
-    ok: true,
-    status: 200,
-    json: async () => body,
-    arrayBuffer: async () => body,
-  });
-  const routes = {
-    "/tts/kx/metadata.json": ok(kittenMeta()),
-    "/tts/kx/model.weights": ok(new Uint8Array([1]).buffer),
-    "/tts/kx/voices/ann.bin": ok(voiceBytes(6, 4, 100)),
-    "/tts/kx/voices/bob.bin": ok(voiceBytes(6, 4, 200)),
-  };
-  globalThis.fetch = vi.fn(async (url) => {
-    if (!(url in routes)) throw new Error(`unexpected fetch: ${url}`);
-    return routes[url];
-  });
-  const tts = new core.DittliTTS({ language: "kx", assetBase: "/tts/", skipWarmup: true });
+async function readyKitten(g2p, opts = {}) {
+  resetFake();
+  const { core, internal } = await freshCore();
+  internal.registerLanguagePack({ language: "kx", g2p, assets: packAssets("kx") });
+  installFetch(packRoutes("kx"));
+  const tts = new core.DittliTTS({ language: "kx", assetBase: "/tts/", skipWarmup: true, ...opts });
   await tts.init();
   return tts;
 }
@@ -136,13 +67,13 @@ describe("DittliTTS with a kitten2 pack", () => {
     const tts = await readyKitten(() => ({ chunks: ["ab"] }));
     const out = await tts.synthesize("x", { speed: 1.25 });
     expect(out.sampleRate).toBe(24000);
-    const call = runCalls[0];
+    const call = fake.runs[0];
     expect(call.tokens).toEqual([0, 43, 44, 10, 0]);
     // 5 tokens -> row 4 of the default voice (Ann, rows filled 100 + row).
     expect(call.style).toEqual([104, 104, 104, 104]);
     expect(call.speed).toBe(1.25);
     expect(call.seed).toBeGreaterThan(0);
-    expect(String(engineOpts.at(-1).base)).toBe("/tts/engine/");
+    expect(String(fake.created.at(-1).base)).toBe("/tts/engine/");
     expect(tts.runtime()).toEqual({
       build: "kitten.wasm",
       threads: 1,
@@ -154,7 +85,7 @@ describe("DittliTTS with a kitten2 pack", () => {
   it("clamps the style row to the last one and selects voices by name", async () => {
     const tts = await readyKitten(() => ({ chunks: ["abababab"] }));
     await tts.synthesize("x", { speaker: "BOB" });
-    expect(runCalls[0].style).toEqual([205, 205, 205, 205]);
+    expect(fake.runs[0].style).toEqual([205, 205, 205, 205]);
   });
 
   it("joins runs with gap_seconds of silence", async () => {
@@ -209,12 +140,11 @@ describe("DittliTTS with a kitten2 pack", () => {
 
   it("tunes the engine once per build and reuses the cached tile", async () => {
     localStorage.clear();
-    const tts = await readyKitten(() => ({ chunks: ["a"] }));
-    await tts._engines.get("kx").warmup();
+    await readyKitten(() => ({ chunks: ["a"] }), { skipWarmup: false });
     expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBe("2");
-    runCalls.length = 0;
-    await tts._engines.get("kx").warmup();
-    expect(runCalls).toHaveLength(1);
+    expect(fake.runs).toHaveLength(0);
+    await readyKitten(() => ({ chunks: ["a"] }), { skipWarmup: false });
+    expect(fake.runs).toHaveLength(1);
   });
 
   it("lists voices", async () => {

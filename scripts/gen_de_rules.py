@@ -4,8 +4,6 @@ The JS port (packages/tts-de/src/g2p_de.js) reads its word tables from this
 JSON so they cannot drift from the Python source of truth
 (src/dittli_tts/text/german_kitten.py, plus the shared abbreviation table).
 Re-run after every edit to those files.
-
-The package shim keeps torch out of this build step.
 """
 
 from __future__ import annotations
@@ -13,22 +11,10 @@ from __future__ import annotations
 import json
 import os
 import sys
-import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-
-def _install_pkg_shim(name: str, dir_path: str) -> None:
-    """Register `name` as a package whose __init__ body is a no-op."""
-    if name in sys.modules:
-        return
-    pkg = types.ModuleType(name)
-    pkg.__path__ = [dir_path]
-    sys.modules[name] = pkg
-
-
-_install_pkg_shim("dittli_tts", os.path.join(ROOT, "src", "dittli_tts"))
 
 from dittli_tts.text import german_kitten as g  # noqa: E402
 from dittli_tts.text.german_utils.abbreviations import _ABBREVIATIONS  # noqa: E402

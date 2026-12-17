@@ -168,8 +168,7 @@ export class DittliTTS {
   }
 
   /**
-   * Voices of a loaded language (multi-voice packs). Single-voice packs
-   * return []. Throws if the language is not loaded yet.
+   * Voices of a loaded language. Throws if the language is not loaded yet.
    */
   voices(language) {
     const lang = _normalizeLanguage(language || this._primaryLanguage);
@@ -216,7 +215,7 @@ export class DittliTTS {
   }
 
   /**
-   * What runs a loaded language: for Kitten packs `{ build, threads, relaxed, isolated }`
+   * What runs a loaded language: `{ build, threads, relaxed, isolated }`
    * (isolated: the page is cross-origin isolated, which threads need).
    */
   runtime(language) {

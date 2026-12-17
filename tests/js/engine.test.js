@@ -4,78 +4,18 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fake,
+  installFetch,
+  kittenMeta,
+  packAssets,
+  packRoutes,
+  resetFake,
+} from "./fake-engine.js";
 
-const engine = { created: [], runs: [], stall: null };
+vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
 
-vi.mock("../../packages/tts-core/src/pico.js", () => {
-  class FakeEngine {
-    static async create(opts) {
-      engine.created.push(opts);
-      return new FakeEngine();
-    }
-    info = { build: "kitten.wasm", threads: 1, relaxed: false, isolated: false };
-    async synthesize(tokens, style, opts) {
-      engine.runs.push({ tokens: Array.from(tokens), style: Array.from(style), ...opts });
-      if (engine.stall) await engine.stall;
-      return {
-        wav: new Float32Array(tokens.length * 100),
-        durations: Uint32Array.from({ length: tokens.length }, () => 2),
-        ms: 1,
-      };
-    }
-    async autotune() {
-      return { tile: 2, ms: [] };
-    }
-    async setTile() {}
-    terminate() {
-      this.terminated = true;
-    }
-  }
-  return { KittenEngine: FakeEngine };
-});
-
-function makeMeta(overrides = {}) {
-  return {
-    architecture: "kitten2",
-    language: "xx",
-    sample_rate: 24000,
-    vocab: { a: 43, b: 44 },
-    end_token: 10,
-    style_dim: 2,
-    style_rows: 4,
-    voices: [
-      { key: "ann", name: "Ann", file: "xx/voices/ann.bin", dtype: "float32" },
-      { key: "bob", name: "Bob", file: "xx/voices/bob.bin", dtype: "float32" },
-    ],
-    ...overrides,
-  };
-}
-
-function ok(body) {
-  return { ok: true, status: 200, json: async () => body, arrayBuffer: async () => body };
-}
-
-function routes(meta = makeMeta()) {
-  return {
-    "/base/xx/metadata.json": ok(meta),
-    "/base/xx/model.weights": ok(new Uint8Array([1, 2, 3, 4]).buffer),
-    "/base/xx/voices/ann.bin": ok(new Float32Array(8).fill(1).buffer),
-    "/base/xx/voices/bob.bin": ok(new Float32Array(8).fill(2).buffer),
-  };
-}
-
-function installFetch(table) {
-  globalThis.fetch = vi.fn(async (url, opts) => {
-    const key = String(url);
-    if (!(key in table)) throw new Error(`unexpected fetch: ${key}`);
-    if (opts?.signal?.aborted) {
-      const err = new Error("aborted");
-      err.name = "AbortError";
-      throw err;
-    }
-    return table[key];
-  });
-}
+const routes = (meta = kittenMeta("xx")) => packRoutes("xx", meta, "/base/");
 
 function fakePack(opts = {}) {
   return {
@@ -84,7 +24,7 @@ function fakePack(opts = {}) {
       vi.fn(() => ({ chunks: ["ab"] })),
       { prepare: opts.prepare },
     ),
-    assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+    assets: packAssets("xx"),
   };
 }
 
@@ -93,11 +33,7 @@ async function newEngine(pack = fakePack()) {
   return new Engine({ pack, assetBase: "/base/", engineBase: "/base/engine/" });
 }
 
-beforeEach(() => {
-  engine.created.length = 0;
-  engine.runs.length = 0;
-  engine.stall = null;
-});
+beforeEach(resetFake);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -111,17 +47,16 @@ describe("Engine.load", () => {
     const onProgress = vi.fn();
     await e.load({ onProgress });
 
-    expect(globalThis.fetch.mock.calls.map((c) => String(c[0]))).toEqual([
+    expect(globalThis.fetch.mock.calls.map((c) => String(c[0])).sort()).toEqual([
       "/base/xx/metadata.json",
       "/base/xx/model.weights",
       "/base/xx/voices/ann.bin",
     ]);
-    expect(engine.created[0].base).toBe("/base/engine/");
+    expect(fake.created[0].base).toBe("/base/engine/");
     expect(prepare).toHaveBeenCalledWith(
       expect.objectContaining({ assetBase: "/base/", onProgress }),
     );
     expect(e.loaded).toBe(true);
-    expect(e.architecture).toBe("kitten2");
     expect(e.runtime.build).toBe("kitten.wasm");
     expect(onProgress).toHaveBeenCalledWith(
       expect.objectContaining({ asset: "metadata", language: "xx" }),
@@ -155,6 +90,17 @@ describe("Engine.load", () => {
     expect(seen[0]).toBe(controller.signal);
   });
 
+  it("stops the engine when a later load step fails", async () => {
+    const r = routes();
+    r["/base/xx/voices/ann.bin"] = { ok: false, status: 404 };
+    installFetch(r);
+    const e = await newEngine();
+    await expect(e.load()).rejects.toThrow(/404/);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.terminated).toBe(1);
+    expect(e.loaded).toBe(false);
+  });
+
   it("surfaces a non-OK fetch as an error", async () => {
     globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
     const e = await newEngine();
@@ -170,7 +116,7 @@ describe("Engine.synthesize", () => {
     const out = await e.synthesize("hello");
     expect(out.sampleRate).toBe(24000);
     expect(out.samples).toBeInstanceOf(Float32Array);
-    expect(engine.runs[0].tokens).toEqual([0, 43, 44, 10, 0]);
+    expect(fake.runs[0].tokens).toEqual([0, 43, 44, 10, 0]);
   });
 
   it("throws before load()", async () => {
@@ -193,7 +139,7 @@ describe("Engine.synthesize", () => {
     installFetch(routes());
     const e = await newEngine();
     await e.load();
-    engine.stall = new Promise(() => {});
+    fake.stall = new Promise(() => {});
     const controller = new AbortController();
     const promise = e.synthesize("a", { signal: controller.signal });
     setTimeout(() => controller.abort("user cancelled"), 0);
@@ -205,7 +151,7 @@ describe("Engine.synthesize", () => {
     const e = await newEngine();
     await e.load();
     await e.synthesize("hello", { speaker: "bob" });
-    expect(engine.runs.at(-1).style).toEqual([2, 2]);
+    expect(fake.runs.at(-1).style).toEqual([204, 204, 204, 204]);
   });
 });
 
@@ -214,9 +160,8 @@ describe("Engine.dispose", () => {
     installFetch(routes());
     const e = await newEngine();
     await e.load();
-    const runner = e._kitten.runner;
     await e.dispose();
-    expect(runner.terminated).toBe(true);
+    expect(fake.terminated).toBe(1);
     expect(e.loaded).toBe(false);
   });
 });

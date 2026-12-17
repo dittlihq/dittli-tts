@@ -3,93 +3,14 @@
  * stub Web Audio API from setup.js.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fake, freshCore, installFetch, packAssets, packRoutes, resetFake } from "./fake-engine.js";
 
-const engineRuns = [];
+vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
 
-vi.mock("../../packages/tts-core/src/pico.js", () => {
-  class FakeEngine {
-    static async create() {
-      return new FakeEngine();
-    }
-    info = { build: "kitten.wasm", threads: 1, relaxed: false, isolated: false };
-    async synthesize(tokens) {
-      engineRuns.push(tokens.length);
-      return {
-        wav: new Float32Array(tokens.length * 100),
-        durations: Uint32Array.from({ length: tokens.length }, () => 2),
-        ms: 1,
-      };
-    }
-    async autotune() {
-      return { tile: 2, ms: [] };
-    }
-    async setTile() {}
-    terminate() {
-      this.terminated = true;
-    }
-  }
-  return { KittenEngine: FakeEngine };
-});
+const makeRoutes = (lang = "xx") => packRoutes(lang);
 
-function makeMeta(language = "xx") {
-  return {
-    architecture: "kitten2",
-    language,
-    sample_rate: 24000,
-    vocab: { a: 43, b: 44 },
-    end_token: 10,
-    style_dim: 2,
-    style_rows: 4,
-    voices: [{ key: "v", name: "V", file: `${language}/voices/v.bin`, dtype: "float32" }],
-  };
-}
-
-function installFetch(routes) {
-  globalThis.fetch = vi.fn(async (url, opts) => {
-    const key = String(url);
-    if (!(key in routes)) throw new Error(`unexpected fetch: ${key}`);
-    if (opts?.signal?.aborted) {
-      const err = new Error("aborted");
-      err.name = "AbortError";
-      throw err;
-    }
-    const entry = routes[key];
-    if (typeof entry === "function") return entry();
-    return entry;
-  });
-}
-
-function jsonResp(obj) {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => obj,
-    arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
-  };
-}
-
-function bytesResp(buf) {
-  return { ok: true, status: 200, json: async () => ({}), arrayBuffer: async () => buf };
-}
-
-async function freshCore() {
-  // Re-import on a fresh module graph so each test starts with an empty
-  // language registry (registerLanguagePack mutates module state).
-  vi.resetModules();
-  const core = await import("../../packages/tts-core/src/index.js");
-  const internal = await import("../../packages/tts-core/src/internal.js");
-  internal._LANG_REGISTRY.clear();
-  return { core, internal };
-}
-
-function makeRoutes(lang = "xx") {
-  return {
-    [`/tts/${lang}/metadata.json`]: jsonResp(makeMeta(lang)),
-    [`/tts/${lang}/model.weights`]: bytesResp(new Uint8Array([1, 2, 3]).buffer),
-    [`/tts/${lang}/voices/v.bin`]: bytesResp(new Float32Array(8).buffer),
-  };
-}
+beforeEach(resetFake);
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -128,14 +49,13 @@ describe("DittliTTS.init", () => {
   it("loads the primary language and runs a warmup synth", async () => {
     const { core, internal } = await freshCore();
     localStorage.clear();
-    engineRuns.length = 0;
     const pack = {
       language: "xx",
       g2p: Object.assign(
         vi.fn(() => ({ chunks: ["a"] })),
         { prepare: vi.fn(async () => {}) },
       ),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     };
     internal.registerLanguagePack(pack);
     installFetch(makeRoutes());
@@ -155,7 +75,7 @@ describe("DittliTTS.init", () => {
     internal.registerLanguagePack({
       language: "xx",
       g2p,
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     });
     installFetch(makeRoutes());
 
@@ -174,7 +94,7 @@ describe("DittliTTS.init", () => {
     internal.registerLanguagePack({
       language: "xx",
       g2p: () => ({ chunks: ["a"] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     });
     installFetch(makeRoutes());
     const tts = new core.DittliTTS({ language: "xx", assetBase: "/tts/", skipWarmup: true });
@@ -190,7 +110,7 @@ describe("DittliTTS.init", () => {
     internal.registerLanguagePack({
       language: "xx",
       g2p: () => ({ chunks: ["a"] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     });
 
     let failOnce = true;
@@ -216,7 +136,7 @@ describe("DittliTTS.loadLanguage", () => {
     internal.registerLanguagePack({
       language: "xx",
       g2p: () => ({ chunks: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     });
     installFetch(makeRoutes());
     const tts = new core.DittliTTS({ language: "xx", assetBase: "/tts/", skipWarmup: true });
@@ -231,12 +151,12 @@ describe("DittliTTS.loadLanguage", () => {
     const xxPack = {
       language: "xx",
       g2p: () => ({ chunks: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     };
     const yyPack = {
       language: "yy",
       g2p: () => ({ chunks: [] }),
-      assets: { metadata: "yy/metadata.json", model: "yy/model.weights" },
+      assets: packAssets("yy"),
     };
     internal.registerLanguagePack(xxPack);
     internal.registerLanguagePack(yyPack);
@@ -247,8 +167,8 @@ describe("DittliTTS.loadLanguage", () => {
     await tts.init();
     await tts.loadLanguage("yy");
 
-    expect(tts._engines.has("xx")).toBe(true);
-    expect(tts._engines.has("yy")).toBe(true);
+    expect(tts.runtime("xx").build).toBe("kitten.wasm");
+    expect(tts.runtime("yy").build).toBe("kitten.wasm");
   });
 
   it("throws when no pack is registered for the language", async () => {
@@ -265,7 +185,7 @@ describe("DittliTTS.synthesize + play", () => {
     internal.registerLanguagePack({
       language,
       g2p: () => ({ chunks: ["ab"] }),
-      assets: { metadata: `${language}/metadata.json`, model: `${language}/model.weights` },
+      assets: packAssets(language),
     });
     installFetch(makeRoutes(language));
     const tts = new core.DittliTTS({
@@ -313,16 +233,13 @@ describe("DittliTTS.dispose", () => {
     internal.registerLanguagePack({
       language: "xx",
       g2p: () => ({ chunks: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     });
     installFetch(makeRoutes());
     const tts = new core.DittliTTS({ language: "xx", assetBase: "/tts/", skipWarmup: true });
     await tts.init();
-    const runner = tts._engines.get("xx")._kitten.runner;
     await tts.dispose();
-    expect(runner.terminated).toBe(true);
-    expect(tts._disposed).toBe(true);
-    expect(tts._engines.size).toBe(0);
+    expect(fake.terminated).toBe(1);
     await expect(tts.synthesize("a")).rejects.toThrow(/disposed/);
     await expect(tts.loadLanguage("xx")).rejects.toThrow(/disposed/);
     await expect(tts.play("a")).rejects.toThrow(/disposed/);
@@ -335,7 +252,7 @@ describe("DittliTTS.preloadWhenIdle", () => {
     internal.registerLanguagePack({
       language: "xx",
       g2p: () => ({ chunks: [] }),
-      assets: { metadata: "xx/metadata.json", model: "xx/model.weights" },
+      assets: packAssets("xx"),
     });
     installFetch(makeRoutes());
     const tts = await core.DittliTTS.preloadWhenIdle({
@@ -344,6 +261,6 @@ describe("DittliTTS.preloadWhenIdle", () => {
       skipWarmup: true,
     });
     expect(tts).toBeInstanceOf(core.DittliTTS);
-    expect(tts._engines.has("xx")).toBe(true);
+    expect(tts.runtime().build).toBe("kitten.wasm");
   });
 });
