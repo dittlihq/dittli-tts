@@ -335,3 +335,7 @@ Place the resulting `.onnx` next to its sidecar JSON when distributing or testin
 Dittli TTS additions © 2026 Dittli TTS contributors, [Apache 2.0](./LICENSE).
 
 Original TinyTTS © 2025 tronghieuit, Apache 2.0. See [NOTICE](./NOTICE).
+
+The npm language packs ship Kitten TTS 2 Pico by KittenML (Apache 2.0); the English pack also
+includes misaki lexicons by hexgrad (Apache 2.0) and pronunciations derived from the CMU
+Pronouncing Dictionary (BSD-style). Each npm package carries LICENSE and NOTICE.

@@ -75,4 +75,15 @@ if (missing.length) {
   process.exit(1);
 }
 
-console.log(`[${pkg}] all ${MANIFEST[pkg].length} required files present.`);
+// Apache-2.0 (ours, KittenML's, misaki's) and CMUdict's terms travel with each package.
+for (const f of ["LICENSE", "NOTICE"]) {
+  const root = fs.readFileSync(path.resolve(__dirname, "..", f), "utf8");
+  const own = path.join(pkgRoot, f);
+  if (!fs.existsSync(own) || fs.readFileSync(own, "utf8") !== root) {
+    console.error(`[${pkg}] ${f} is missing or differs from the repository's; copy it:`);
+    console.error(`  cp ${f} packages/${pkg}/${f}`);
+    process.exit(1);
+  }
+}
+
+console.log(`[${pkg}] all ${MANIFEST[pkg].length} required files present, LICENSE and NOTICE current.`);

@@ -18,7 +18,9 @@
     "src/**/*.js",
     "src/**/*.d.ts",
     "src/**/*.json",
-    "assets/**"
+    "assets/**",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": [
     "./src/index.js"

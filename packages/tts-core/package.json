@@ -22,7 +22,9 @@
   "files": [
     "src/**/*.js",
     "src/**/*.d.ts",
-    "engine/**"
+    "engine/**",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": false,
   "scripts": {

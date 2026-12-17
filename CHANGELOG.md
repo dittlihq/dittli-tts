@@ -48,6 +48,11 @@ runtime, new asset layout). Package versions are set; not yet published.
   English words in German titles (Paw, Patrol, Show, Story, ...) get German
   pronunciations.
 
+### Added (licensing)
+- NOTICE credits Kitten TTS 2 Pico (KittenML), misaki (hexgrad) and the CMU
+  Pronouncing Dictionary; all three npm packages ship LICENSE and NOTICE,
+  and `check-publish-assets.js` refuses to publish stale copies.
+
 ### Removed
 - `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
   their metadata from `scripts/build_kitten_pack.py`.
