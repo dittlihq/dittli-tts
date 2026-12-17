@@ -2,6 +2,7 @@
 //! Mirrors kittenml's `TorchModel` (PL-BERT ALBERT, text encoder, prosody predictor, iSTFTNet decoder).
 
 use crate::ops::*;
+use crate::simd::{cos_cycles, F4};
 use crate::weights::Weights;
 
 const HID: usize = 192;
@@ -368,15 +369,7 @@ impl Model {
                         self.p(&format!("{pre}.adain{n}.{j}.norm.bias")),
                     )),
                 );
-                let alpha = self.p(&format!("{pre}.alpha{n}.{j}"));
-                for ci in 0..c {
-                    let a = alpha[ci];
-                    let ia = 1.0 / a;
-                    for v in &mut xt[ci * l..(ci + 1) * l] {
-                        let sn = (a * *v).sin();
-                        *v += ia * sn * sn;
-                    }
-                }
+                snake(&mut xt, c, l, self.p(&format!("{pre}.alpha{n}.{j}")));
                 xt = self
                     .conv(
                         &format!("{pre}.{conv}.{j}"),
@@ -413,34 +406,59 @@ impl Model {
     ) -> (Vec<f32>, Vec<f32>, usize) {
         let nf = f0.len();
         let n = nf * UP;
-        // per-frame phase increment of each harmonic; the linear down/up resampling in the
-        // reference reduces to these (its random initial phase falls outside the sampled points)
-        let mut cum = vec![0f32; nf * HARMONICS];
-        let mut acc = [0f32; HARMONICS];
+        // Per-frame phase increment of each harmonic. The reference's linear down/up resampling of
+        // the phase reduces to a piecewise-linear phase between frame centres (its random initial
+        // phase falls outside the sampled points). Phases are kept in cycles, in f64 across frames.
+        const HP: usize = 12; // harmonics padded to whole vectors
+        let mut base = vec![0f32; nf * HP];
+        let mut delta = vec![0f32; nf * HP];
+        let mut acc = [0f64; HARMONICS];
+        let mut cum = vec![0f64; nf * HARMONICS];
         for k in 0..nf {
             for h in 0..HARMONICS {
-                let rad = (f0[k] * (h + 1) as f32 / SR).rem_euclid(1.0);
-                acc[h] += rad;
-                cum[k * HARMONICS + h] = acc[h] * 2.0 * std::f32::consts::PI * UP as f32;
+                acc[h] += ((f0[k] * (h + 1) as f32 / SR).rem_euclid(1.0)) as f64;
+                cum[k * HARMONICS + h] = acc[h] * UP as f64;
+            }
+        }
+        for k in 0..nf {
+            let k1 = (k + 1).min(nf - 1);
+            for h in 0..HARMONICS {
+                let c0 = cum[k * HARMONICS + h];
+                base[k * HP + h] = (c0 - c0.floor()) as f32 - 0.25; // sin(2 pi x) = cos(2 pi (x - 1/4))
+                delta[k * HP + h] = (cum[k1 * HARMONICS + h] - c0) as f32;
             }
         }
         let lw = self.p("decoder.generator.m_source.l_linear.weight");
         let lb = self.p("decoder.generator.m_source.l_linear.bias")[0];
+        let mut wpad = [0f32; HP];
+        for h in 0..HARMONICS {
+            wpad[h] = lw[h] * 0.1;
+        }
+        let wv = [
+            F4::load(&wpad[0..]),
+            F4::load(&wpad[4..]),
+            F4::load(&wpad[8..]),
+        ];
+        // the per-harmonic Gaussian noise passes through l_linear as one Gaussian
+        let wnorm = lw[..HARMONICS].iter().map(|v| v * v).sum::<f32>().sqrt();
         let mut src = vec![0f32; n];
         for (i, out) in src.iter_mut().enumerate() {
             let pos = ((i as f32 + 0.5) / UP as f32 - 0.5).max(0.0);
             let i0 = (pos as usize).min(nf - 1);
-            let i1 = (i0 + 1).min(nf - 1);
-            let lam = pos - i0 as f32;
+            let lam = F4::splat(pos - i0 as f32);
             let voiced = f0[i / UP] > 10.0;
             let mut s = lb;
-            for h in 0..HARMONICS {
-                let ph = (1.0 - lam) * cum[i0 * HARMONICS + h] + lam * cum[i1 * HARMONICS + h];
-                let mut v = if voiced { ph.sin() * 0.1 } else { 0.0 };
-                if let Some(r) = rng.as_deref_mut() {
-                    v += r.normal() * if voiced { 0.003 } else { 0.1 / 3.0 };
+            if voiced {
+                let mut sum = F4::splat(0.0);
+                for v in 0..3 {
+                    let o = i0 * HP + 4 * v;
+                    let r = F4::load(&base[o..]).mul_add(lam, F4::load(&delta[o..]));
+                    sum = sum.mul_add(wv[v], cos_cycles(r));
                 }
-                s += lw[h] * v;
+                s += sum.hsum();
+            }
+            if let Some(r) = rng.as_deref_mut() {
+                s += r.normal() * wnorm * if voiced { 0.003 } else { 0.1 / 3.0 };
             }
             *out = s.tanh();
         }
