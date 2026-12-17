@@ -172,10 +172,13 @@ uv run python scripts/build_pack.py de packages/tts-de/assets
 
 The engine (`crates/dittli-engine`) is committed as four WebAssembly builds
 in `packages/tts-core/engine/` (single-thread, relaxed SIMD, threaded, both).
-After changing the Rust code, rebuild them and run the reference test:
+After changing the Rust code, rebuild them and run the reference test.
+`rust-toolchain.toml` pins the toolchain and the build remaps local paths, so
+the output is reproducible; CI rebuilds and fails if the committed files
+differ.
 
 ```bash
-rustup target add wasm32-unknown-unknown && rustup component add rust-src
+rustup toolchain install   # toolchain, rust-src and wasm32 target from rust-toolchain.toml
 npm run engine:build
 npm run engine:test   # set ENGINE_WEIGHTS / ENGINE_REF_DIR for the reference comparison
 ```

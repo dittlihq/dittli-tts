@@ -2,8 +2,10 @@ name: Tests
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
   pull_request:
+  # release.yml runs the same checks before publishing.
+  workflow_call:
 
 # Least privilege: the test suite only reads the tree.
 permissions:
@@ -52,3 +54,58 @@ jobs:
 
       - name: Run Python tests
         run: uv run pytest
+
+  engine:
+    name: Engine (cargo test, rebuild matches committed wasm)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+
+      # Installs the toolchain, rust-src and wasm32 target pinned in
+      # rust-toolchain.toml.
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - name: Run engine tests
+        run: npm run engine:test
+
+      # The build pins the toolchain and remaps local paths, so a rebuild must
+      # reproduce the committed files byte for byte; a diff means the Rust
+      # source changed without `npm run engine:build`.
+      - name: Rebuild WebAssembly
+        run: npm run engine:build
+
+      - name: Check committed WebAssembly is current
+        run: git diff --exit-code --stat -- packages/tts-core/engine
+
+  packages:
+    name: Packed tarballs (install and synthesise)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 26
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Check publish assets
+        run: |
+          for pkg in tts-core tts-en tts-de; do
+            node scripts/check-publish-assets.js "$pkg"
+          done
+
+      - name: English
+        run: npm run test:publish
+
+      - name: German
+        run: npm run test:publish
+        env:
+          DITTLI_LANG: de

@@ -81,6 +81,11 @@ runtime, new asset layout). Package versions are set; not yet published.
   `threads` and `engineBase` options.
 - **`npm run engine:build` / `engine:test` / `engine:weights`** to rebuild the
   WebAssembly, run the Rust reference test and export engine weights.
+  The toolchain is pinned (`rust-toolchain.toml`) and builds are
+  reproducible; CI runs the engine tests, rebuilds the WebAssembly and checks
+  it matches the committed files, and installs the packed tarballs and
+  synthesises English and German. The release workflow runs the same checks
+  before publishing.
 - **`@dittli/tts-core`: custom pronunciations.** `lexicon` constructor
   option (per language), `setLexicon()`, and a per-call `lexicon`: whole-word,
   case-insensitive text replacements applied before the language pack's G2P.

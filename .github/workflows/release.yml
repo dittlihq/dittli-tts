@@ -5,7 +5,7 @@ name: Release (npm)
 #
 # The tagged commit must already carry the matching version in all three
 # packages/*/package.json files — the "Verify" step fails the run otherwise.
-# Release flow (from an up-to-date develop):
+# Release flow (from an up-to-date main):
 #
 #   # bump the three packages + CHANGELOG, commit, then:
 #   git tag v0.6.0
@@ -43,8 +43,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The full test workflow (JS, Python, engine rebuild, packed tarballs) runs
+  # before the publish job asks for approval.
+  checks:
+    uses: ./.github/workflows/test.yml
+
   publish:
     name: Publish to npm
+    needs: checks
     runs-on: ubuntu-latest
 
     # Gate the publish behind a protected environment that requires a reviewer
@@ -82,9 +88,6 @@ jobs:
             fi
           done
           echo "All three packages are at $tag."
-
-      - name: Run JS tests
-        run: npm run test:js
 
       # Publish tts-core first: the language packs peer-depend on it. With
       # Trusted Publishing no token is passed — npm authenticates via the OIDC
