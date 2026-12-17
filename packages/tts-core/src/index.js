@@ -5,11 +5,12 @@
  *   import { DittliTTS } from "@dittli/tts-core";
  *   import "@dittli/tts-de";  // side-effect registers the German pack
  *
- *   const tts = new DittliTTS({ language: "de", assetBase: "/tts/" });
+ *   const tts = new DittliTTS({ language: "de" });
  *   await tts.play("Hallo Welt");
  *
- * The consumer copies `node_modules/@dittli/tts-{en,de}/assets` and
- * `tts-core/engine/` into one tree at `assetBase`. See README.
+ * The page serves the engine and the packs' assets at `assetBase` (default
+ * "/tts/"): the Vite plugin `@dittli/tts-core/vite` does that, or copy them
+ * with `npx dittli-tts-assets public/tts`. See README.
  */
 
 import { createAudioContext, playStream } from "./audio.js";
@@ -24,18 +25,18 @@ import { applyLexicon } from "./lexicon.js";
 
 export { AudioContextLockedError, floatToWav } from "./audio.js";
 
+// where the Vite plugin (@dittli/tts-core/vite) and `dittli-tts-assets public/tts` put the files
+const DEFAULT_ASSET_BASE = "/tts/";
+
 export class DittliTTS {
   constructor(opts = {}) {
     if (!opts.language) {
       throw new Error("DittliTTS: { language } is required");
     }
-    if (!opts.assetBase) {
-      throw new Error("DittliTTS: { assetBase } is required");
-    }
 
     this._primaryLanguage = _normalizeLanguage(opts.language);
-    this._assetBase = opts.assetBase;
-    this._engineBase = opts.engineBase || _resolveAsset(opts.assetBase, "engine/");
+    this._assetBase = opts.assetBase || DEFAULT_ASSET_BASE;
+    this._engineBase = opts.engineBase || _resolveAsset(this._assetBase, "engine/");
     this._threads = opts.threads;
     this._verbose = opts.verbose === true;
     this._onProgress = opts.onProgress || null;

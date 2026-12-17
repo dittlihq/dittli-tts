@@ -2,8 +2,6 @@ import { DittliTTS } from "@dittli/tts-core";
 import "@dittli/tts-en";
 import "@dittli/tts-de";
 
-const ASSET_BASE = "/tts/";
-
 const statusEl = document.getElementById("status");
 const langEl = document.getElementById("lang");
 const textEl = document.getElementById("text");
@@ -24,7 +22,6 @@ async function getInstance(lang) {
   log(`init(${lang})…`);
   tts = new DittliTTS({
     language: lang,
-    assetBase: ASSET_BASE,
     onProgress: (e) => log(`fetched ${e.asset} (${e.language ?? "-"})`),
   });
   await tts.init();

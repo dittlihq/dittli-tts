@@ -17,12 +17,20 @@
       "import": "./src/internal.js",
       "default": "./src/internal.js"
     },
+    "./vite": {
+      "types": "./tools/vite.d.ts",
+      "default": "./tools/vite.js"
+    },
     "./engine/*": "./engine/*"
+  },
+  "bin": {
+    "dittli-tts-assets": "tools/cli.js"
   },
   "files": [
     "src/**/*.js",
     "src/**/*.d.ts",
     "engine/**",
+    "tools/**",
     "LICENSE",
     "NOTICE"
   ],

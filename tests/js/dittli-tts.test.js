@@ -22,9 +22,11 @@ describe("DittliTTS constructor", () => {
     expect(() => new core.DittliTTS({ assetBase: "/tts/" })).toThrow(/language/);
   });
 
-  it("requires assetBase", async () => {
+  it("defaults assetBase to /tts/", async () => {
     const { core } = await freshCore();
-    expect(() => new core.DittliTTS({ language: "en" })).toThrow(/assetBase/);
+    const tts = new core.DittliTTS({ language: "en" });
+    expect(tts._assetBase).toBe("/tts/");
+    expect(tts._engineBase).toBe("/tts/engine/");
   });
 
   it("registers explicit packs from opts.packs", async () => {

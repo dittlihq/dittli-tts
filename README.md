@@ -36,11 +36,20 @@ npm install @dittli/tts-core @dittli/tts-de           # German
 npm install @dittli/tts-core @dittli/tts-en @dittli/tts-de  # both
 ```
 
+With Vite, add the plugin; it serves the engine and the installed packs'
+files at `/tts/` and copies them into the build:
+
+```js
+// vite.config.js
+import dittliTTS from "@dittli/tts-core/vite";
+export default { plugins: [dittliTTS()] };
+```
+
 ```js
 import { DittliTTS } from "@dittli/tts-core";
-import "@dittli/tts-en";  // side-effect register
+import "@dittli/tts-en";  // registers the English pack
 
-const tts = new DittliTTS({ language: "en", assetBase: "/tts/" });
+const tts = new DittliTTS({ language: "en" });
 await tts.play("Hello, world!", { speaker: "Eleanor" });
 ```
 
@@ -50,42 +59,42 @@ run on the exact sample where the previous one ends plus the usual pause,
 so long texts start quickly and sound the same as one buffer. For raw
 samples call `synthesize()`, which returns `{ samples: Float32Array,
 sampleRate: number }`, or iterate `stream()` to get the runs as they are
-ready.
+ready. Browsers only start audio after a user gesture, so call `play()`
+from a click handler (otherwise it throws `AudioContextLockedError`).
 
-The engine runs in a Web Worker, so synthesis never blocks the page. It uses
-threads (default `min(4, cores - 1)`, option `threads`) when the page is
-cross-origin isolated, i.e. served with
+### Other bundlers
+
+Copy the files once, e.g. in `postinstall` or before the build:
+
+```bash
+npx dittli-tts-assets public/tts
+```
+
+That writes `public/tts/engine/` and one folder per installed language pack
+(`public/tts/en/`, `public/tts/de/`). Serve them anywhere and pass that URL
+as `assetBase` (default `"/tts/"`; the engine is looked up at
+`${assetBase}engine/`, option `engineBase`). The library never loads assets
+via `import.meta.url`, so bundlers need no special handling.
+
+### Threads
+
+The engine runs in a Web Worker, so synthesis never blocks the page. It
+uses threads (default `min(4, cores - 1)`, option `threads`) when the page
+is cross-origin isolated, i.e. served with
 
 ```
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-and otherwise runs single-threaded; it also picks a fused multiply-add build
-where the browser supports relaxed SIMD. `tts.runtime()` says which build
-runs. On first use per device, `init()` times the engine's kernel variants
-once and remembers the fastest (localStorage).
-
-### Setup: copy the assets
-
-`assetBase` is a URL prefix that points at where the language assets live;
-the engine files are looked up at `${assetBase}engine/` (option
-`engineBase`). The library never loads assets via `import.meta.url`, so it
-works under Vite dep pre-bundling, Webpack 5, Rollup, and esbuild without
-any extra plugins.
-
-Copy these directories into your static asset tree once
-(typically `public/tts/`):
-
-| From                                            | To                   |
-| ----------------------------------------------- | -------------------- |
-| `node_modules/@dittli/tts-en/assets/en/`        | `public/tts/en/`     |
-| `node_modules/@dittli/tts-de/assets/de/`        | `public/tts/de/`     |
-| `node_modules/@dittli/tts-core/engine/`         | `public/tts/engine/` |
-
-A `postinstall` script or a Vite static-copy plugin works. See
-[`examples/browser-vite/copy-assets.mjs`](./examples/browser-vite/copy-assets.mjs)
-for a 20-line reference implementation.
+and otherwise runs single-threaded, about half as fast; nothing else
+changes. `dittliTTS({ isolation: true })` sends these headers from Vite's
+dev and preview servers; in production your server has to. Note that
+`require-corp` blocks cross-origin embeds (iframes, images, scripts) that
+do not opt in. The engine also picks a fused multiply-add build where the
+browser supports relaxed SIMD; `tts.runtime()` says which build runs. On
+first use per device, `init()` times the engine's kernel variants once and
+remembers the fastest (localStorage).
 
 ### Idle preload, cancellation, multi-language
 
@@ -95,10 +104,7 @@ import "@dittli/tts-en";
 import "@dittli/tts-de";
 
 // Construct + init + warm via requestIdleCallback.
-const tts = await DittliTTS.preloadWhenIdle({
-  language: "en",
-  assetBase: "/tts/",
-});
+const tts = await DittliTTS.preloadWhenIdle({ language: "en" });
 
 // Add a second language to the same instance.
 await tts.loadLanguage("de");
@@ -120,7 +126,6 @@ match whole words or phrases, ignoring case; longer keys win.
 ```js
 const tts = new DittliTTS({
   language: "de",
-  assetBase: "/tts/",
   lexicon: { de: { PAW: "Pa", Jason: "Dschäjsen" } },
 });
 tts.setLexicon("de", { PAW: "Pa" });              // replace a language's entries
@@ -147,7 +152,7 @@ scripts/
   dump_engine_reference.py reference tensors for the engine's Rust test
   gen_de_rules.py       regenerates German G2P rules JSON from the Python source
   test-publish.sh       packs, installs and runs the tarballs in a scratch project
-examples/browser-vite/  minimal Vite app with the COOP/COEP headers
+examples/browser-vite/  minimal Vite app (plugin, threads)
 tests/                  vitest (tests/js), pytest (unit + G2P parity)
 docs/                   project history
 ```

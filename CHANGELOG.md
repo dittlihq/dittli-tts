@@ -23,9 +23,10 @@ runtime, new asset layout). Package versions are set; not yet published.
   else a single-thread build; relaxed SIMD where supported; convolution
   tiles timed once per device. In Node (no Web Workers) it runs on the
   calling thread.
-- **Asset layout:** copy `@dittli/tts-core/engine/` to `${assetBase}engine/`
-  (option `engineBase`). Language packs ship `model.weights` (int4 engine
-  weights) instead of `model.onnx`.
+- **Asset layout:** the engine is served from `${assetBase}engine/` (option
+  `engineBase`). Language packs ship `model.weights` (int4 engine weights)
+  instead of `model.onnx`. `assetBase` is now optional and defaults to
+  `/tts/`.
 - **`play()` starts at the first run** and schedules later runs
   sample-accurately, so audio is identical to `synthesize()` but long texts
   start sooner.
@@ -67,6 +68,11 @@ runtime, new asset layout). Package versions are set; not yet published.
   published to PyPI. All of it remains in the git history.
 
 ### Added
+- **`@dittli/tts-core/vite`:** a Vite plugin that serves the engine and the
+  installed language packs at `/tts/` in dev and emits them into the build;
+  `isolation: true` also sends COOP/COEP for the threaded engine.
+- **`npx dittli-tts-assets <dir>`** copies the same assets for other
+  bundlers.
 - **`@dittli/tts-core`: `dittli2` model architecture** selected by
   `metadata.architecture`. Voices via the existing
   `speaker` option, listed by `DittliTTS.voices()`.

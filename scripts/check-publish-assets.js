@@ -19,6 +19,10 @@ const MANIFEST = {
     "engine/dittli-mt.wasm",
     "engine/dittli-mt-relaxed.wasm",
     "engine/core.js",
+    "tools/assets.js",
+    "tools/cli.js",
+    "tools/vite.js",
+    "tools/vite.d.ts",
   ],
   "tts-en": [
     "src/index.js",

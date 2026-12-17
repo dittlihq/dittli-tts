@@ -4,7 +4,7 @@
  *
  *   import { DittliTTS } from "@dittli/tts-core";
  *   import "@dittli/tts-en";
- *   const tts = new DittliTTS({ language: "en", assetBase: "/tts/" });
+ *   const tts = new DittliTTS({ language: "en" });
  *   await tts.play("Hello there.", { speaker: "Eleanor" });
  *
  * Assets live under `en/` in the consumer's asset tree.

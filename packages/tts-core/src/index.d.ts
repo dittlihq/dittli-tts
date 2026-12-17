@@ -8,8 +8,11 @@ export interface AssetProgressEvent {
 }
 
 export interface AssetLayout {
-  /** Base URL prefix for per-language assets. Trailing "/" is normalized. */
-  assetBase: string;
+  /**
+   * URL prefix of the language assets and the engine. Default "/tts/", where the Vite plugin
+   * (`@dittli/tts-core/vite`) and `npx dittli-tts-assets public/tts` put them.
+   */
+  assetBase?: string;
   /** Directory with the engine files (`tts-core/engine/`). Defaults to `${assetBase}engine/`. */
   engineBase?: string;
 }
