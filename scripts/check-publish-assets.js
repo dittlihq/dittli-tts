@@ -86,4 +86,6 @@ for (const f of ["LICENSE", "NOTICE"]) {
   }
 }
 
-console.log(`[${pkg}] all ${MANIFEST[pkg].length} required files present, LICENSE and NOTICE current.`);
+console.log(
+  `[${pkg}] all ${MANIFEST[pkg].length} required files present, LICENSE and NOTICE current.`,
+);
