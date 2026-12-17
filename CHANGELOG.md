@@ -8,10 +8,10 @@ All notable changes to this project are documented here. The format is based on
 For the narrative behind these releases — decisions, dead ends, and gotchas —
 see [`docs/HISTORY.md`](docs/HISTORY.md).
 
-## [2.0.0] — unreleased
+## [2.0.0] — 2026-12-17
 
 All three npm packages move to 2.0.0 (breaking: different model, 24 kHz, new
-runtime, new asset layout). Package versions are set; not yet published.
+runtime, new asset layout).
 
 ### Changed
 - **`@dittli/tts-core` runs the packs on its own engine** instead of
