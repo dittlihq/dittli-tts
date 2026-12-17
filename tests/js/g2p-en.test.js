@@ -30,6 +30,16 @@ function loadG2P() {
 }
 
 describe("num2words_en", () => {
+  it("reads numbers past the largest scale digit by digit", () => {
+    expect(cardinal(10n ** 40n).split(" ")).toHaveLength(41);
+    expect(normalize("Order 1234567890123456789012345678901234567 shipped.")).toMatch(
+      /^Order one two three .* seven shipped\.$/,
+    );
+    expect(normalize("It is 0.0000001 wide.")).toBe(
+      "It is zero point zero zero zero zero zero zero one wide.",
+    );
+  });
+
   it.each([
     [0, "zero"],
     [101, "one hundred and one"],

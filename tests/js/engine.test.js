@@ -139,6 +139,41 @@ describe("Engine.synthesize", () => {
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 0.1, 10])(
+    "rejects speed %s",
+    async (speed) => {
+      installFetch(routes());
+      const e = await newEngine();
+      await e.load();
+      await expect(e.synthesize("a", { speed })).rejects.toThrow(RangeError);
+      expect(fake.runs).toHaveLength(0);
+    },
+  );
+
+  it("does not fail a voice load shared with a caller that aborted", async () => {
+    const r = routes();
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const bob = r["/base/xx/voices/bob.bin"];
+    r["/base/xx/voices/bob.bin"] = {
+      ok: true,
+      status: 200,
+      arrayBuffer: () => gate.then(() => bob.arrayBuffer()),
+    };
+    installFetch(r);
+    const e = await newEngine();
+    await e.load();
+    const first = new AbortController();
+    const a = e.synthesize("a", { speaker: "bob", signal: first.signal });
+    const b = e.synthesize("b", { speaker: "bob" });
+    first.abort();
+    release();
+    await expect(a).rejects.toMatchObject({ name: "AbortError" });
+    await expect(b).resolves.toMatchObject({ sampleRate: 24000 });
+  });
+
   it("uses the named voice", async () => {
     installFetch(routes());
     const e = await newEngine();

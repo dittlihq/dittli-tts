@@ -45,6 +45,7 @@ export interface SpeakOptions {
   language?: LanguageCode;
   /** Cancels asset fetches and synthesis; a run already computing finishes in the background. */
   signal?: AbortSignal;
+  /** 0.25 to 4, default 1. */
   speed?: number;
   /** Voice key or name, any case. */
   speaker?: string;

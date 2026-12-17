@@ -22,6 +22,9 @@ import { WasmEngine } from "./runner.js";
 // language-neutral warm-up text (unknown symbols are skipped)
 const PROBE_PHONEMES = "həlˈoʊ, ðɪs ɪz ɐ ʃˈɔɾt tˈɛst ʊf ðə spˈitʃ ˈɛnʤən.";
 const TILE_KEY = "dittli-tts:tile:";
+// durations are divided by speed; far outside this range a run's frame count explodes
+const MIN_SPEED = 0.25;
+const MAX_SPEED = 4;
 
 export class Engine {
   constructor({ pack, assetBase, engineBase, threads }) {
@@ -104,18 +107,19 @@ export class Engine {
     return v;
   }
 
+  /** Concurrent callers share one fetch; a caller's signal only stops that caller's wait. */
   async loadVoice(voice, signal) {
     if (this._voices.has(voice.key)) return this._voices.get(voice.key);
     if (!this._voiceLoads.has(voice.key)) {
-      const p = this._fetchVoice(voice, signal).finally(() => this._voiceLoads.delete(voice.key));
+      const p = this._fetchVoice(voice).finally(() => this._voiceLoads.delete(voice.key));
       this._voiceLoads.set(voice.key, p);
     }
-    return this._voiceLoads.get(voice.key);
+    return _abortable(this._voiceLoads.get(voice.key), signal);
   }
 
-  async _fetchVoice(voice, signal) {
+  async _fetchVoice(voice) {
     const url = _resolveAsset(this.assetBase, voice.file);
-    const buf = await (await _fetchOk(url, signal)).arrayBuffer();
+    const buf = await (await _fetchOk(url)).arrayBuffer();
     const expected = this.meta.style_rows * this.meta.style_dim;
     const table =
       voice.dtype === "float16" ? float16ToFloat32(new Uint16Array(buf)) : new Float32Array(buf);
@@ -167,6 +171,9 @@ export class Engine {
    */
   async *stream(text, { speaker, speed = 1.0, signal } = {}) {
     if (!this.loaded) throw new Error("Engine.stream called before load()");
+    if (!(speed >= MIN_SPEED && speed <= MAX_SPEED)) {
+      throw new RangeError(`speed must be between ${MIN_SPEED} and ${MAX_SPEED}, got ${speed}`);
+    }
     const table = await this.loadVoice(this.resolveVoice(speaker), signal);
     const { vocab, end_token: endToken, sample_rate: rate } = this.meta;
     const { chunks } = this.pack.g2p(text, { vocab });

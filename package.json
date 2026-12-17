@@ -37,10 +37,10 @@
     "lint:js": "biome check .",
     "lint:py": "ruff check . && ruff format --check .",
     "lint:migrate": "npx @biomejs/biome migrate --write",
-    "g2p:gen": "python scripts/gen_de_rules.py",
+    "g2p:gen": "uv run python scripts/gen_de_rules.py",
     "engine:build": "bash crates/dittli-engine/build-wasm.sh",
     "engine:test": "cargo test --release --manifest-path crates/dittli-engine/Cargo.toml",
-    "engine:weights": "python scripts/export_dittli_engine.py"
+    "engine:weights": "uv run python scripts/export_engine_weights.py"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.13",

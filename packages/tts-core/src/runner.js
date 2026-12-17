@@ -110,14 +110,18 @@ export class WasmEngine {
     };
     worker.onerror = (ev) => {
       ev.preventDefault?.();
-      for (const p of this.#pending.values())
-        p.reject(new Error(ev.message || "engine worker failed"));
-      this.#pending.clear();
+      this.#rejectPending(ev.message || "engine worker failed");
     };
+  }
+
+  #rejectPending(message) {
+    for (const p of this.#pending.values()) p.reject(new Error(message));
+    this.#pending.clear();
   }
 
   #call(msg, transfer = []) {
     if (this.#runner) return this.#local(msg);
+    if (!this.#worker) return Promise.reject(new Error("engine terminated"));
     const id = this.#next++;
     return new Promise((resolve, reject) => {
       this.#pending.set(id, { resolve, reject });
@@ -164,6 +168,8 @@ export class WasmEngine {
 
   terminate() {
     this.#worker?.terminate();
+    this.#worker = null;
     this.#runner = null;
+    this.#rejectPending("engine terminated");
   }
 }

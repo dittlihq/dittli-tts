@@ -55,6 +55,8 @@ function under1000(n) {
   return r ? `${ONES[h]} hundred and ${under100(r)}` : `${ONES[h]} hundred`;
 }
 
+const spellDigits = (digits) => Array.from(digits, (d) => ONES[+d]).join(" ");
+
 /** @param {number|bigint} value integer */
 export function cardinal(value) {
   let n = BigInt(value);
@@ -65,7 +67,8 @@ export function cardinal(value) {
     groups.push(Number(n % 1000n));
     n /= 1000n;
   }
-  if (groups.length > SCALES.length) throw new RangeError("number too large");
+  // past the largest scale, read the digits one by one instead of failing
+  if (groups.length > SCALES.length) return spellDigits(String(BigInt(value)));
   let out = "";
   for (let i = groups.length - 1; i >= 0; i--) {
     const g = groups[i];
@@ -119,9 +122,12 @@ export function year(value) {
 export function floatCardinal(text) {
   const x = Number.parseFloat(text);
   if (Number.isInteger(x)) return cardinal(BigInt(x));
-  const repr = String(Math.abs(x));
-  if (repr.includes("e")) throw new RangeError(`unsupported float ${text}`);
-  const [int, frac] = repr.split(".");
   const sign = x < 0 ? "minus " : "";
-  return `${sign}${cardinal(BigInt(int))} point ${Array.from(frac, (d) => ONES[+d]).join(" ")}`;
+  let repr = String(Math.abs(x));
+  // Python would print these in exponent form too; read the input's own digits instead
+  if (repr.includes("e")) repr = String(text).replace(/^[-+]/, "").replace(/^\./, "0.");
+  const [int, frac = ""] = repr.split(".");
+  if (!/^\d+$/.test(int) || !/^\d*$/.test(frac))
+    return `${sign}${spellDigits(repr.replace(/\D/g, ""))}`;
+  return `${sign}${cardinal(BigInt(int))} point ${spellDigits(frac)}`;
 }
