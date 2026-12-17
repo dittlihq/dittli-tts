@@ -7,6 +7,7 @@
  */
 
 import { _resolveAsset } from "./internal.js";
+import { KittenModel, validateKittenMetadata } from "./kitten.js";
 import { createSession, releaseSession, runSession, tensor } from "./ort.js";
 
 function _validateMetadata(meta, source) {
@@ -54,17 +55,37 @@ export class Engine {
     this.session = null;
     this.metadata = null;
     this._symbolSet = null;
+    this._kitten = null;
+  }
+
+  get architecture() {
+    return this.metadata?.architecture || "vits";
+  }
+
+  /** Voices of a multi-voice pack, or [] for single-voice VITS packs. */
+  get voices() {
+    return this._kitten ? this._kitten.voices : [];
   }
 
   async load({ signal, onProgress } = {}) {
     const metadataUrl = _resolveAsset(this.assetBase, this.pack.assets.metadata);
     const modelUrl = _resolveAsset(this.assetBase, this.pack.assets.model);
 
-    const meta = _validateMetadata(await _fetchJson(metadataUrl, signal), metadataUrl);
-    const symMap = {};
-    for (let i = 0; i < meta.symbols.length; i++) symMap[meta.symbols[i]] = i;
-    meta._symbolMap = symMap;
-    this._symbolSet = new Set(meta.symbols);
+    const raw = await _fetchJson(metadataUrl, signal);
+    const arch = raw.architecture || "vits";
+    let meta;
+    if (arch === "kitten2") {
+      meta = validateKittenMetadata(raw, metadataUrl);
+      this._kitten = new KittenModel({ meta, pack: this.pack, assetBase: this.assetBase });
+    } else if (arch === "vits") {
+      meta = _validateMetadata(raw, metadataUrl);
+      const symMap = {};
+      for (let i = 0; i < meta.symbols.length; i++) symMap[meta.symbols[i]] = i;
+      meta._symbolMap = symMap;
+      this._symbolSet = new Set(meta.symbols);
+    } else {
+      throw new Error(`Unsupported model architecture "${arch}": ${metadataUrl}`);
+    }
     this.metadata = meta;
     if (onProgress) {
       onProgress({ asset: "metadata", language: this.pack.language, loaded: 1, total: 1 });
@@ -84,6 +105,8 @@ export class Engine {
       executionProviders: this.executionProviders,
     });
 
+    if (this._kitten) await this._kitten.load({ signal });
+
     if (typeof this.pack.g2p.prepare === "function") {
       await this.pack.g2p.prepare({ assetBase: this.assetBase, signal, onProgress });
     }
@@ -102,6 +125,9 @@ export class Engine {
   async synthesize(text, { speaker, speed = 1.0, signal } = {}) {
     if (!this.session) {
       throw new Error("Engine.synthesize called before load()");
+    }
+    if (this._kitten) {
+      return this._kitten.synthesize(this.session, text, { speaker, speed, signal });
     }
     const meta = this.metadata;
     const spk2id = meta.spk2id || {};

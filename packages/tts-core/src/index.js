@@ -140,6 +140,17 @@ export class DittliTTS {
     });
   }
 
+  /**
+   * Voices of a loaded language (multi-voice packs). Single-voice packs
+   * return []. Throws if the language is not loaded yet.
+   */
+  voices(language) {
+    const lang = _normalizeLanguage(language || this._primaryLanguage);
+    const engine = this._engines.get(lang);
+    if (!engine) throw new Error(`DittliTTS: language "${lang}" is not loaded`);
+    return engine.voices;
+  }
+
   /** Synthesize and play through an instance-owned AudioContext. */
   async play(text, opts = {}) {
     if (this._disposed) throw new Error("DittliTTS: instance has been disposed");

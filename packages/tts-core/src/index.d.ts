@@ -35,7 +35,14 @@ export interface SpeakOptions {
   /** Cancels in-flight asset fetches AND aborts the ORT session.run. */
   signal?: AbortSignal;
   speed?: number;
+  /** VITS: speaker name from metadata.spk2id. Kitten: voice key or name, any case. */
   speaker?: string;
+}
+
+export interface VoiceInfo {
+  key: string;
+  name?: string;
+  description?: string;
 }
 
 export interface DecodedAudio {
@@ -54,6 +61,30 @@ export interface ModelMetadata {
   spk2id?: Record<string, number>;
 }
 
+export interface KittenVoiceEntry extends VoiceInfo {
+  /** Relative path under `assetBase`: style table, [style_rows, style_dim] row-major. */
+  file: string;
+  dtype: "float16" | "float32";
+}
+
+export interface KittenModelMetadata {
+  architecture: "kitten2";
+  language: string;
+  sample_rate: number;
+  vocab: Record<string, number>;
+  end_token: number;
+  gap_seconds?: number;
+  style_dim: number;
+  style_rows: number;
+  default_voice?: string;
+  voices: KittenVoiceEntry[];
+}
+
+/** Kitten packs: phoneme strings, one model run each. */
+export interface KittenG2PResult {
+  chunks: string[];
+}
+
 export interface G2PResult {
   phones: string[];
   tones: number[];
@@ -68,8 +99,8 @@ export interface G2PPrepareOptions {
 
 export type G2PFunction = ((
   text: string,
-  opts?: { symbolSet?: Set<string>; padStartEnd?: boolean },
-) => G2PResult) & {
+  opts?: { symbolSet?: Set<string>; padStartEnd?: boolean; vocab?: Record<string, number> },
+) => G2PResult | KittenG2PResult) & {
   /** Loader for assets that should be fetched on first use. */
   prepare?: (opts: G2PPrepareOptions) => Promise<void>;
 };
@@ -92,6 +123,8 @@ export class DittliTTS {
   loadLanguage(language: LanguageCode, opts?: { signal?: AbortSignal }): Promise<void>;
   synthesize(text: string, opts?: SpeakOptions): Promise<DecodedAudio>;
   play(text: string, opts?: SpeakOptions): Promise<void>;
+  /** Voices of a loaded language; [] for single-voice packs. */
+  voices(language?: LanguageCode): VoiceInfo[];
   stop(): void;
   dispose(): Promise<void>;
 
