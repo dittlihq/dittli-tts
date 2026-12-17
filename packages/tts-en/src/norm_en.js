@@ -5,7 +5,7 @@
  * the Python source; see it for the reason behind each rule.
  */
 
-import { cardinal, ordinal, year as yearWords } from "./num2words_en.js";
+import { cardinal, ordinal, spellDigits, year as yearWords } from "./num2words_en.js";
 
 const MONTHS = [
   "January",
@@ -257,7 +257,7 @@ function phones(s) {
       [i + 6, digits.length],
     ]) {
       if (a < digits.length) {
-        groups.push(Array.from(digits.slice(a, b), (c) => card(int(c))).join(" "));
+        groups.push(spellDigits(digits.slice(a, b)));
       }
     }
     return groups.filter((g) => g).join(", ");

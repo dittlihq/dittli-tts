@@ -10,7 +10,7 @@ const stopEl = document.getElementById("stop");
 
 function log(msg) {
   statusEl.textContent = msg;
-  console.log(`[smoke] ${msg}`);
+  console.log(`[example] ${msg}`);
 }
 
 let tts = null;

@@ -9,7 +9,7 @@ if (!dest || dest.startsWith("-")) {
   console.error("usage: dittli-tts-assets <dest-dir>   e.g. dittli-tts-assets public/tts");
   process.exit(2);
 }
-const dirs = copyAssets(resolve(dest));
-for (const d of dirs) console.log(`${d.name}: ${d.to}/ -> ${dest}/${d.to}/`);
-if (dirs.length === 1)
+const { engine, packs } = copyAssets(resolve(dest));
+for (const d of [engine, ...packs]) console.log(`${d.name}: ${d.to}/ -> ${dest}/${d.to}/`);
+if (!packs.length)
   console.warn("no language pack found: npm install @dittli/tts-en or @dittli/tts-de");

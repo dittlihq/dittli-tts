@@ -3,14 +3,15 @@
 #
 # Packs all three workspaces (runs `prepublishOnly`, respects each
 # package's `files` allowlist), installs the tarballs into a throwaway
-# consumer directory, copies assets into one tree exactly as a real
-# consumer would, then synthesises a predefined sentence to a WAV file.
+# consumer directory, copies assets with the packed `dittli-tts-assets`
+# command, then synthesises a predefined sentence per language to a WAV file.
 #
 #   npm run test:publish              # English default
 #   DITTLI_LANG=de npm run test:publish
+#   DITTLI_LANG="en de" npm run test:publish
 #   DITTLI_TEXT="Custom sentence." npm run test:publish
 #
-# Listen to ./dist-pack/consumer/out.wav to confirm the package works.
+# Listen to ./dist-pack/consumer/out-<lang>.wav to confirm the package works.
 
 set -euo pipefail
 
@@ -19,12 +20,13 @@ DIST="$ROOT/dist-pack"
 CONSUMER="$DIST/consumer"
 
 DITTLI_LANG="${DITTLI_LANG:-en}"
-case "$DITTLI_LANG" in
-  en) DEFAULT_TEXT="Hello, world. This is the published Dittli package, synthesizing speech from a tarball install." ;;
-  de) DEFAULT_TEXT="Hallo Welt. Dies ist das veröffentlichte Dittli Paket, das Sprache aus einem Tarball-Install synthetisiert." ;;
-  *)  DEFAULT_TEXT="Hello." ;;
-esac
-DITTLI_TEXT="${DITTLI_TEXT:-$DEFAULT_TEXT}"
+default_text() {
+  case "$1" in
+    en) echo "Hello, world. This is the published Dittli package, synthesizing speech from a tarball install." ;;
+    de) echo "Hallo Welt. Dies ist das veröffentlichte Dittli Paket, das Sprache aus einem Tarball-Install synthetisiert." ;;
+    *)  echo "Hello." ;;
+  esac
+}
 
 echo "==> Resetting $DIST"
 rm -rf "$DIST"
@@ -63,18 +65,15 @@ JSON
     "$DIST"/dittli-tts-de-*.tgz
 )
 
-echo "==> Copying assets into one tree (mirrors the consumer build step)"
+echo "==> Copying assets with the packed dittli-tts-assets command"
 rm -rf "$CONSUMER/assets"
-mkdir -p "$CONSUMER/assets"
-cp -r "$CONSUMER/node_modules/@dittli/tts-en/assets/en"   "$CONSUMER/assets/en"
-cp -r "$CONSUMER/node_modules/@dittli/tts-de/assets/de"   "$CONSUMER/assets/de"
-cp -r "$CONSUMER/node_modules/@dittli/tts-core/engine"    "$CONSUMER/assets/engine"
+(cd "$CONSUMER" && npx --no-install dittli-tts-assets assets)
 
 echo "==> Writing consumer test script"
 cat > "$CONSUMER/run.mjs" <<'NODE'
 /**
  * Synthesises a predefined sentence using the tarball-installed
- * packages and writes a WAV file to ./out.wav. Polyfills `fetch` for
+ * packages and writes a WAV file to ./out-<lang>.wav. Polyfills `fetch` for
  * `file://` URLs because Node's built-in fetch refuses them.
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -115,19 +114,21 @@ const { samples, sampleRate } = await tts.synthesize(text);
 await tts.dispose();
 
 const wav = floatToWav(samples, sampleRate);
-const out = resolve("./out.wav");
+const out = resolve(`./out-${lang}.wav`);
 await writeFile(out, wav);
 console.log(
   `[run] wrote ${out} — ${wav.byteLength} bytes, ${samples.length} samples @ ${sampleRate} Hz`,
 );
 NODE
 
-echo "==> Running synthesis"
-(
-  cd "$CONSUMER"
-  DITTLI_LANG="$DITTLI_LANG" DITTLI_TEXT="$DITTLI_TEXT" node run.mjs
-)
+for lang in $DITTLI_LANG; do
+  echo "==> Running synthesis ($lang)"
+  (
+    cd "$CONSUMER"
+    DITTLI_LANG="$lang" DITTLI_TEXT="${DITTLI_TEXT:-$(default_text "$lang")}" node run.mjs
+  )
+done
 
 echo
 echo "==> Done."
-echo "    Play: $CONSUMER/out.wav"
+echo "    Play: $CONSUMER/out-*.wav"

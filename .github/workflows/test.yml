@@ -96,16 +96,8 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Check publish assets
-        run: |
-          for pkg in tts-core tts-en tts-de; do
-            node scripts/check-publish-assets.js "$pkg"
-          done
-
-      - name: English
-        run: npm run test:publish
-
-      - name: German
+      # Packing runs each package's prepublishOnly asset check.
+      - name: Pack, install and synthesise English and German
         run: npm run test:publish
         env:
-          DITTLI_LANG: de
+          DITTLI_LANG: en de

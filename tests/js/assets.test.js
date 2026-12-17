@@ -40,6 +40,13 @@ describe("assetFiles", () => {
     expect(files.some((f) => f.startsWith("xx/"))).toBe(false);
   });
 
+  it("finds packs hoisted to a parent node_modules", () => {
+    const root = project({ "tts-en": { "assets/en/metadata.json": "{}" } });
+    const app = join(root, "apps", "web");
+    mkdirSync(app, { recursive: true });
+    expect([...assetFiles(app).keys()]).toContain("en/metadata.json");
+  });
+
   it("finds only the engine without packs", () => {
     const root = project({});
     expect([...assetFiles(root).keys()].every((f) => f.startsWith("engine/"))).toBe(true);

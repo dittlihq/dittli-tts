@@ -34,8 +34,7 @@ export class Engine {
     this.threads = threads;
     this.meta = null;
     this.runner = null;
-    this._voices = new Map();
-    this._voiceLoads = new Map();
+    this._voices = new Map(); // key -> Promise<Float32Array>; dropped on failure
     this._byName = new Map();
   }
 
@@ -108,13 +107,14 @@ export class Engine {
   }
 
   /** Concurrent callers share one fetch; a caller's signal only stops that caller's wait. */
-  async loadVoice(voice, signal) {
-    if (this._voices.has(voice.key)) return this._voices.get(voice.key);
-    if (!this._voiceLoads.has(voice.key)) {
-      const p = this._fetchVoice(voice).finally(() => this._voiceLoads.delete(voice.key));
-      this._voiceLoads.set(voice.key, p);
+  loadVoice(voice, signal) {
+    let p = this._voices.get(voice.key);
+    if (!p) {
+      p = this._fetchVoice(voice);
+      p.catch(() => this._voices.delete(voice.key));
+      this._voices.set(voice.key, p);
     }
-    return _abortable(this._voiceLoads.get(voice.key), signal);
+    return _abortable(p, signal);
   }
 
   async _fetchVoice(voice) {
@@ -126,7 +126,6 @@ export class Engine {
     if (table.length !== expected) {
       throw new Error(`voice "${voice.key}" has ${table.length} values, expected ${expected}`);
     }
-    this._voices.set(voice.key, table);
     return table;
   }
 

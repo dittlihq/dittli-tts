@@ -55,7 +55,7 @@ function under1000(n) {
   return r ? `${ONES[h]} hundred and ${under100(r)}` : `${ONES[h]} hundred`;
 }
 
-const spellDigits = (digits) => Array.from(digits, (d) => ONES[+d]).join(" ");
+export const spellDigits = (digits) => Array.from(digits, (d) => ONES[+d]).join(" ");
 
 /** @param {number|bigint} value integer */
 export function cardinal(value) {
@@ -127,7 +127,5 @@ export function floatCardinal(text) {
   // Python would print these in exponent form too; read the input's own digits instead
   if (repr.includes("e")) repr = String(text).replace(/^[-+]/, "").replace(/^\./, "0.");
   const [int, frac = ""] = repr.split(".");
-  if (!/^\d+$/.test(int) || !/^\d*$/.test(frac))
-    return `${sign}${spellDigits(repr.replace(/\D/g, ""))}`;
   return `${sign}${cardinal(BigInt(int))} point ${spellDigits(frac)}`;
 }

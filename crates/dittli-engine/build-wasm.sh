@@ -17,26 +17,22 @@ CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}
 REMAP="--remap-path-prefix=$(rustc --print sysroot)=/rustc \
   --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$PWD=/dittli-engine"
 
-st() { # name extra-target-features
-  RUSTFLAGS="-C target-feature=+simd128$2 $REMAP" \
-    cargo build --release --target $T --target-dir target/wasm-$1 ${FEAT:+--features $FEAT}
-  cp target/wasm-$1/$T/release/dittli_engine.wasm "$OUT/$1.wasm"
+build() { # name target-features [cargo args]
+  local name=$1 features=$2
+  shift 2
+  RUSTFLAGS="-C target-feature=$features ${LINK:-} $REMAP" \
+    cargo build --release --target $T --target-dir target/wasm-$name ${FEAT:+--features $FEAT} "$@"
+  cp target/wasm-$name/$T/release/dittli_engine.wasm "$OUT/$name.wasm"
 }
 
-mt() {
-  RUSTC_BOOTSTRAP=1 RUSTFLAGS="-C target-feature=+atomics,+bulk-memory,+simd128$2 \
-    -C link-arg=--shared-memory -C link-arg=--import-memory \
-    -C link-arg=--max-memory=1073741824 \
-    -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size \
-    -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base \
-    -C link-arg=--export=__stack_pointer $REMAP" \
-    cargo build --release --target $T --target-dir target/wasm-$1 ${FEAT:+--features $FEAT} \
-    -Z build-std=std,panic_abort
-  cp target/wasm-$1/$T/release/dittli_engine.wasm "$OUT/$1.wasm"
-}
+build dittli +simd128
+build dittli-relaxed +simd128,+relaxed-simd
 
-st dittli ""
-st dittli-relaxed ",+relaxed-simd"
-mt dittli-mt ""
-mt dittli-mt-relaxed ",+relaxed-simd"
+export RUSTC_BOOTSTRAP=1
+LINK="-C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--max-memory=1073741824 \
+  -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size \
+  -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base \
+  -C link-arg=--export=__stack_pointer"
+build dittli-mt +atomics,+bulk-memory,+simd128 -Z build-std=std,panic_abort
+build dittli-mt-relaxed +atomics,+bulk-memory,+simd128,+relaxed-simd -Z build-std=std,panic_abort
 ls -l "$OUT"

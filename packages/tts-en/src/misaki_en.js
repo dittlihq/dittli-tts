@@ -15,7 +15,7 @@
  * line by line; keep it that way so parity tests stay meaningful.
  */
 
-import { cardinal, floatCardinal, ordinal, year } from "./num2words_en.js";
+import { cardinal, floatCardinal, ordinal, spellDigits, year } from "./num2words_en.js";
 
 const DIPHTHONGS = new Set("AIOQWYʤʧ");
 const SUBTOKEN_JUNKS = new Set("',-._‘’/");
@@ -499,7 +499,7 @@ export class Lexicon {
       } else {
         const w = word.replaceAll(",", "");
         if (w[0] === ".") {
-          text = `point ${Array.from(w.slice(1), (n) => cardinal(BigInt(n))).join(" ")}`;
+          text = `point ${spellDigits(w.slice(1))}`;
         } else {
           text = floatCardinal(w);
         }
