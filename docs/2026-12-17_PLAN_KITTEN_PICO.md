@@ -1,0 +1,230 @@
+# Kitten TTS 2 Pico: model switch + custom WASM engine
+
+## Context
+
+The shipped model is a ~1.6 M-param VITS derivative (4.7 MB ONNX per
+language, 44.1 kHz, one voice per language). Quality is bounded by model
+size, and improving it means more training on our side.
+
+KittenML's **Kitten TTS 2 Pico** is an Apache-2.0, ~7.2 M-param-per-language
+model at roughly the same asset size, with 4 voices per language and 8
+languages (en, de, es, it, pt-BR, ru, hi, fr). This doc records what we know,
+the constraints, and the plan: switch the shipped model to Pico, then
+evaluate a custom Rust/WASM inference engine to cut cold start and runtime
+size.
+
+This is a plan, not a commitment. Each phase has a measurable gate.
+
+---
+
+## Hard constraints
+
+1. **No GPL code anywhere in the shipped packages or the build pipeline's
+   outputs.** This rules out espeak-ng (runtime, WASM build, or linked
+   library) and any phonemizer that wraps it. See "G2P" below.
+2. **No new HuggingFace runtime dependency** (AGENTS.md invariant 5). Pico
+   weights and voice packs are vendored into the npm packages, never fetched
+   from HF at runtime. Downloading from HF during development is fine.
+3. **Static hosting stays frictionless.** Default path needs no COOP/COEP
+   headers (single-threaded WASM SIMD), as decided in PLAN_POST_RTEN.
+4. **Public JS API stays.** `play()`, `synthesize()`, `loadLanguage()`,
+   `preloadWhenIdle()`, `speaker` option. Output sample rate changes to
+   24 kHz; `synthesize()` already returns `sampleRate`.
+5. **License hygiene.** Pico weights, voice packs and bundled G2P files are
+   Apache-2.0. Add KittenML attribution to NOTICE (ask before touching
+   NOTICE, per AGENTS.md). Do **not** use the large `KittenML/kitten-tts-2`
+   model: its weights are under the Stellon Labs Community License
+   (commercial limit), not Apache.
+
+---
+
+## What Pico is (from `KittenML/kitten-tts-2-pico/config.json`)
+
+StyleTTS2 / Kokoro-style architecture, `"type": "KITTEN2_TINY"`:
+
+- **Text front end:** ALBERT, hidden 384, 12 layers, 6 heads, intermediate
+  1024, embedding 128, `num_hidden_groups: 1` (one weight set reused across
+  all 12 layers: small on disk, full 12-layer compute).
+- **Text encoder / prosody:** `hidden_dim 192`, `n_layer 2`, kernel 5,
+  `style_dim 128`, `max_dur 50`. Expect Conv1d + (bi)LSTM duration, F0 and
+  energy predictors with AdaIN/AdaLayerNorm conditioning on the style vector.
+- **Vocoder:** `istftnet_mini_2`, upsample rates [10, 6], initial channels
+  128, 2 resblocks (kernels 3, dilations [1,3,5]), iSTFT n_fft 20, hop 5.
+  Much cheaper than our HiFi-GAN (which PLAN_POST_RTEN measured at 60-80 %
+  of our inference cost).
+- **Tokens:** `n_token 178`, same size as Kokoro's IPA vocabulary.
+- **Output:** 24 kHz.
+- **Quantization:** int8 = per-output-channel symmetric via
+  `DequantizeLinear`; int4 = symmetric, block 128 along input axis, fp16
+  scale per block, ~1 % sensitive weights kept int8, float32 activations,
+  requires onnxruntime >= 1.20 / opset 21. We are on onnxruntime-web 1.26.
+
+Not yet verified (needs the ONNX files): exact input/output names and
+shapes, full op list, whether ORT expands DQ weights to fp32 at load.
+
+### Per-language assets
+
+| File | Size |
+|---|---|
+| `kitten_tts_2_pico_<lang>.onnx` (int8) | 7.95 MB |
+| `kitten_tts_2_pico_<lang>_int4.onnx` | 3.97 MB |
+| `voices_<lang>.npz` (4 voices; hi: 2) | 2.09 MB (hi: 1.04 MB) |
+| `g2p/` (English only) | 6.43 MB total |
+| - `g2p/cmu_misaki_us.json` | 3.42 MB |
+| - `g2p/g2p_bart_en_us/model.safetensors` | 3.01 MB |
+
+Voices: English `eleanor, edith, otis, frank` (per config). German names
+not yet checked for Pico.
+
+### Package size estimate (unpacked, int4)
+
+| Package | Today | Pico int4, 4 voices | Pico int4, 1 voice |
+|---|---|---|---|
+| `@dittli/tts-en` | 14.5 MB | ~12.5 MB | ~10.9 MB |
+| `@dittli/tts-de` | 4.7 MB | ~6.1 MB + G2P | ~4.5 MB + G2P |
+
+Voice vectors can likely go to fp16 and be split per voice so consumers
+load only what they use. Today's English pack is ~6.7 MB gzipped
+(cmudict.json compresses 5.3 -> 0.9 MB); the int4 model and BART weights
+will compress poorly, so expect a similar transfer size.
+
+---
+
+## G2P (the main open question)
+
+Pico consumes IPA-style tokens (178-symbol vocabulary).
+
+**English.** KittenML ships an Apache-2.0 misaki-style dictionary
+(`cmu_misaki_us.json`) plus a small BART seq2seq fallback for OOV words.
+Port: dictionary lookup in JS, BART exported to ONNX (or into the custom
+engine) with a small greedy decode loop. This mirrors what `tts-en` does
+today with cmudict + the GRU fallback. Do **not** port misaki's espeak
+fallback.
+
+**German.** Pico ships no German G2P files; `config.json` only says
+`"phonemizer": "v1"`. KittenML's own pipeline very likely uses espeak-ng
+for German. **espeak-ng is GPL-3.0 and is excluded.** Options, in order of
+preference:
+
+1. Retarget our rule-based `g2p_de.js` / `german.py` (source of truth
+   stays `german.py`, parity test stays) to emit Pico's IPA symbol set.
+   Smallest (~13 KB). Risk: mismatches with what Pico was trained on.
+2. Add a permissively licensed German pronunciation lexicon on top of the
+   rules for common/irregular words. Must check the source license: no GPL;
+   share-alike sources (e.g. Wiktionary-derived, CC BY-SA) need a separate
+   decision.
+3. Train a small German BART/GRU G2P ourselves on a permissively licensed
+   lexicon.
+
+**Do not** generate a German dictionary by running espeak-ng offline. The
+pronunciation rules and dictionaries come from espeak's GPL data, so the
+output's license status is not clean enough for us.
+
+Gate for German: an A/B listening test plus an ASR round-trip (WER) on a
+fixed German sentence set, rule-based G2P vs. Pico's own reference
+phonemization in Python. If quality is not acceptable, ship English on Pico
+first and keep German on the VITS pack.
+
+---
+
+## Speed: time to first sound
+
+Measured 2026-12-17, current German VITS model, onnxruntime 1.29 native,
+1 thread (browser WASM is typically 2-3x slower):
+
+| Input | Synthesis | Audio |
+|---|---|---|
+| 15 phonemes | 55 ms | 1.4 s |
+| 40 phonemes | 153 ms | 3.3 s |
+| 120 phonemes | 872 ms | 10.3 s |
+| Session creation | 2.8 s | - |
+
+Observations:
+
+- `play()` synthesizes the **whole input** before playback starts, so time
+  to first sound grows superlinearly with text length. This is the largest
+  lever regardless of model.
+- Session creation (ORT graph optimization) is the cold-start cost;
+  `preloadWhenIdle()` hides it only if it finishes before first use.
+- Pico estimate: 1.5-3x slower per chunk than today (more params, cheaper
+  vocoder, 24 kHz). Unmeasured.
+
+---
+
+## Plan
+
+### Phase 0: chunked playback (independent of the model)
+
+- `play()` splits text at sentence/clause boundaries, keeps the first chunk
+  short, starts playback on chunk 1 and synthesizes chunk n+1 while chunk n
+  plays. Cancellation via the existing AbortSignal.
+- Ship on the current model. Measure time to first sound before/after.
+
+### Phase 1: Pico on onnxruntime-web (the ONNX layer stays)
+
+- `ort.js` and the shipped `ort-wasm-simd-threaded.wasm` stay unchanged.
+- `engine.js`: new feeds (token ids, style vector from the voice pack,
+  speed), voice loading, 24 kHz.
+- New packs `@dittli/tts-kitten-en`, `@dittli/tts-kitten-de` alongside the
+  existing ones. English first; German behind the G2P gate.
+- Gates: (a) int4 graph loads and runs in onnxruntime-web WASM;
+  (b) time to first sound on a mid-range phone with Phase 0 chunking is
+  acceptable (target: first chunk under ~0.5 s warm);
+  (c) German G2P gate above.
+- Try `optimizedModelFilePath` / pre-optimized ONNX at build time to cut
+  session creation.
+
+### Phase 2: custom Rust -> WASM engine (experiment)
+
+Motivation: `ort-wasm-simd-threaded.wasm` is 12.4 MB, three times the Pico
+int4 model, and ORT's load-time graph optimization dominates cold start. A
+fixed-architecture engine could be a few hundred KB, load weights directly
+(int4 kept packed), and stream vocoder output.
+
+Lesson from the rten spike (PLAN_POST_RTEN): small runtime, but slower
+inference and graph workarounds. The custom engine has to win on speed
+too, not just size.
+
+Kernels needed (~15): embedding, matmul (fp32 + int4/int8 dequant-on-the-fly,
+WASM SIMD128), layernorm, GELU (`gelu_new`), softmax attention, Conv1d,
+ConvTranspose1d, (bi)LSTM, AdaIN / AdaLayerNorm, instance norm, duration
+expansion, LeakyReLU, iSTFT (n_fft 20, hop 5).
+
+Steps:
+
+1. Reference: run Pico ONNX natively (onnxruntime) on a fixed sentence set,
+   dump intermediate tensors per block.
+2. Inspect the graph (op list, shapes, I/O names); record here.
+3. Port block by block in Rust, checking each block against the reference
+   (max abs error tolerance per block, then end-to-end waveform + ASR WER).
+4. Build with `wasm-pack`, SIMD enabled, single-threaded.
+5. Benchmark against Phase 1 on the same browsers/devices: WASM size, cold
+   start, first-chunk latency, RTF, peak memory.
+
+Gate: replaces the ONNX layer only if it beats ORT on cold start and is at
+least on par on first-chunk latency. Otherwise it stays a recorded spike.
+
+Before writing it, check whether KittenML's C++ runtime (their llama.cpp
+fork, `kitten-tts-2-cpp`) supports Pico, builds to WASM, and is under a
+non-GPL license.
+
+### Phase 3: make Kitten the default
+
+After a release or two: Kitten packs become default, VITS packs and the
+Python training pipeline are frozen or removed. Major version bump on all
+npm packages. Decide the fate of the PyPI package separately.
+
+---
+
+## Prerequisites for the next session
+
+- **huggingface.co must be reachable** from the dev environment (model
+  files, safetensors, voice packs, G2P files). Development-time only.
+- Rust toolchain + `wasm-pack` for Phase 2.
+
+## Sources
+
+- https://huggingface.co/KittenML/kitten-tts-2-pico (model card, files, config.json)
+- https://huggingface.co/KittenML/kitten-tts-2-nano (for comparison)
+- https://github.com/KittenML/KittenTTS
+- docs/2026-05-19_PLAN_POST_V040.md, docs/2026-05-27_PLAN_POST_RTEN.md
