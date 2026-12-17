@@ -157,6 +157,27 @@ describe("DittliTTS with a kitten2 pack", () => {
     expect(out.samples[350 + gap / 2]).toBe(0);
   });
 
+  it("streams the same runs and gaps that synthesize joins", async () => {
+    const tts = await readyKitten(() => ({ chunks: ["a", "bb"] }));
+    const whole = await tts.synthesize("x");
+    const runs = [];
+    for await (const r of tts.stream("x")) runs.push(r);
+    expect(runs.map((r) => [r.index, r.gap])).toEqual([
+      [0, 0],
+      [1, 240],
+    ]);
+    expect(runs[0].phonemes).toEqual([1, 2]);
+    const joined = new Float32Array(whole.samples.length);
+    let off = 0;
+    for (const r of runs) {
+      off += r.gap;
+      joined.set(r.samples, off);
+      off += r.samples.length;
+    }
+    expect(off).toBe(whole.samples.length);
+    expect(joined).toEqual(whole.samples);
+  });
+
   it("rejects an unknown voice", async () => {
     const tts = await readyKitten(() => ({ chunks: ["a"] }));
     await expect(tts.synthesize("x", { speaker: "zed" })).rejects.toThrow(/Unknown voice/);

@@ -122,6 +122,27 @@ export class Engine {
     };
   }
 
+  /** Run-by-run synthesis; see KittenModel.stream. VITS packs yield one run. */
+  async *stream(text, opts = {}) {
+    if (!this.session) {
+      throw new Error("Engine.stream called before load()");
+    }
+    if (this._kitten) {
+      yield* this._kitten.stream(this.session, text, opts);
+      return;
+    }
+    const t0 = performance.now();
+    const { samples, sampleRate } = await this.synthesize(text, opts);
+    yield {
+      samples,
+      sampleRate,
+      gap: 0,
+      index: 0,
+      phonemes: [text.length],
+      ms: performance.now() - t0,
+    };
+  }
+
   async synthesize(text, { speaker, speed = 1.0, signal } = {}) {
     if (!this.session) {
       throw new Error("Engine.synthesize called before load()");

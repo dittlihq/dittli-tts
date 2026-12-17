@@ -160,13 +160,19 @@ export class KittenModel {
     return table.slice(row * dim, (row + 1) * dim);
   }
 
-  async synthesize(session, text, { speaker, speed = 1.0, signal } = {}) {
+  /**
+   * Synthesises run by run. Each run comes out as soon as it is ready, with `gap`: the samples of
+   * silence that go before it, so a player that starts run i at the end of run i-1 plus `gap`
+   * plays exactly what `synthesize` returns. `phonemes` lists every run's length up front, which
+   * lets a player estimate how far ahead synthesis is.
+   */
+  async *stream(session, text, { speaker, speed = 1.0, signal } = {}) {
     const voice = this.resolveVoice(speaker);
     const table = await this.loadVoice(voice, signal);
     const { chunks } = this.pack.g2p(text, { vocab: this.meta.vocab });
     const rate = this.meta.sample_rate;
     const gap = Math.round((this.meta.gap_seconds ?? 0.15) * rate);
-    const runs = [];
+    const phonemes = chunks.map((c) => c.length);
     for (let i = 0; i < chunks.length; i++) {
       if (signal?.aborted) throw _abortError(signal);
       const ids = phonemesToTokens(chunks[i], this.meta.vocab, this.meta.end_token);
@@ -179,19 +185,38 @@ export class KittenModel {
         style: tensor("float32", this._style(table, ids.length), [1, this.meta.style_dim]),
         speed: tensor("float32", Float32Array.of(speed), [1]),
       };
+      const t0 = performance.now();
       const out = await runSession(session, feeds, signal);
-      runs.push(postprocessRun(out.waveform.data, out.durations.data, i === 0));
+      yield {
+        samples: postprocessRun(out.waveform.data, out.durations.data, i === 0),
+        sampleRate: rate,
+        gap: i > 0 ? gap : 0,
+        index: i,
+        phonemes,
+        ms: performance.now() - t0,
+      };
     }
-    let length = 0;
-    for (const r of runs) length += r.length;
-    length += Math.max(0, runs.length - 1) * gap;
-    const samples = new Float32Array(length);
-    let offset = 0;
-    for (let i = 0; i < runs.length; i++) {
-      if (i > 0) offset += gap;
-      samples.set(runs[i], offset);
-      offset += runs[i].length;
-    }
-    return { samples, sampleRate: rate };
   }
+
+  async synthesize(session, text, opts = {}) {
+    return concatRuns(this.stream(session, text, opts), this.meta.sample_rate);
+  }
+}
+
+/** Joins the runs of a stream into one buffer, gaps included. */
+export async function concatRuns(runs, sampleRate) {
+  const parts = [];
+  let length = 0;
+  for await (const r of runs) {
+    parts.push(r);
+    length += r.gap + r.samples.length;
+  }
+  const samples = new Float32Array(length);
+  let offset = 0;
+  for (const r of parts) {
+    offset += r.gap;
+    samples.set(r.samples, offset);
+    offset += r.samples.length;
+  }
+  return { samples, sampleRate: parts[0]?.sampleRate ?? sampleRate };
 }

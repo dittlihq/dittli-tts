@@ -481,11 +481,20 @@ export function phonemize(text, normalise = true) {
   return out.join(" ");
 }
 
+// Where to split an overlong sentence: after the last clause mark that leaves at least a third of
+// a run on the left (prosody resets naturally there), else at the last word gap.
+function cutAt(ps) {
+  for (let i = MAX_PHON - 1; i > Math.floor(MAX_PHON / 3); i--) {
+    if (",;:".includes(ps[i]) && ps[i + 1] === " ") return i + 1;
+  }
+  const cut = ps.lastIndexOf(" ", MAX_PHON - 1);
+  return cut > 0 ? cut : MAX_PHON;
+}
+
 function wrap(ps) {
   const out = [];
   while (ps.length > MAX_PHON) {
-    let cut = ps.lastIndexOf(" ", MAX_PHON - 1);
-    cut = cut > 0 ? cut : MAX_PHON;
+    const cut = cutAt(ps);
     out.push(ps.slice(0, cut));
     ps = ps.slice(cut).trim();
   }

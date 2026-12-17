@@ -106,3 +106,4 @@ get_supertonic_sample.py
 
 # Rust
 crates/*/target/
+crates/*/dist/

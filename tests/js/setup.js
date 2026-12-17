@@ -35,9 +35,10 @@ class FakeAudioBufferSourceNode {
   disconnect() {
     this._connected = false;
   }
-  start() {
+  start(when = 0) {
     if (this._started) throw new Error("AudioBufferSourceNode already started");
     this._started = true;
+    this._when = when;
     // Schedule onended on a microtask so tests can attach abort handlers etc.
     queueMicrotask(() => {
       if (this._stopped) return;
@@ -63,12 +64,16 @@ class FakeAudioContext {
     this.destination = {};
     this._closed = false;
     this._resumeCount = 0;
+    this.currentTime = 0;
+    this._sources = [];
   }
   createBuffer(channels, length, sampleRate) {
     return new FakeAudioBuffer(channels, length, sampleRate);
   }
   createBufferSource() {
-    return new FakeAudioBufferSourceNode();
+    const s = new FakeAudioBufferSourceNode();
+    this._sources.push(s);
+    return s;
   }
   async resume() {
     this._resumeCount++;

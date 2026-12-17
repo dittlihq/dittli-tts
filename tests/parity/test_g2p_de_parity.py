@@ -55,3 +55,30 @@ def test_de_g2p_python_matches_js(inputs: list[str], js_results: dict[str, str])
         for s, py, js in mismatches[:10]:
             msg_lines.append(f"  {s!r}\n    py: {py}\n    js: {js}")
         pytest.fail("\n".join(msg_lines))
+
+
+def _long_texts() -> list[str]:
+    sents = SENTENCES.read_text(encoding="utf-8").splitlines() if SENTENCES.exists() else []
+    clause = "Als der Zug endlich ankam, stiegen alle Reisenden hastig ein, "
+    return [
+        " ".join(s.strip() for s in sents if s.strip()),
+        clause * 12 + "und dann fuhr er los.",
+        "ein Wort " * 120,
+    ]
+
+
+@pytest.mark.node
+def test_de_chunks_python_matches_js(node_bin: str):
+    """Run boundaries decide where playback can resume; both sides must cut alike."""
+    texts = _long_texts()
+    proc = subprocess.run(
+        [node_bin, str(JS_RUNNER), "chunks"],
+        input=json.dumps(texts),
+        text=True,
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+    )
+    js = json.loads(proc.stdout)
+    for t in texts:
+        assert gk.chunks(t) == js[t], t[:60]

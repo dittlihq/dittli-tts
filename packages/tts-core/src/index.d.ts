@@ -60,6 +60,17 @@ export interface DecodedAudio {
   sampleRate: number;
 }
 
+/** One run of `stream()`: about a sentence of audio, ready to play. */
+export interface AudioRun extends DecodedAudio {
+  /** Samples of silence that go before this run (0 for the first). */
+  gap: number;
+  index: number;
+  /** Phoneme count of every run of the text, known before the first is synthesised. */
+  phonemes: number[];
+  /** Synthesis time of this run. */
+  ms: number;
+}
+
 export interface ModelMetadata {
   language: string;
   language_id: number;
@@ -132,6 +143,9 @@ export class DittliTTS {
   init(): Promise<void>;
   loadLanguage(language: LanguageCode, opts?: { signal?: AbortSignal }): Promise<void>;
   synthesize(text: string, opts?: SpeakOptions): Promise<DecodedAudio>;
+  /** Runs as they are synthesised; joined with their gaps they equal `synthesize()`. */
+  stream(text: string, opts?: SpeakOptions): AsyncGenerator<AudioRun>;
+  /** Starts playing at the first run; later runs follow sample-accurately. */
   play(text: string, opts?: SpeakOptions): Promise<void>;
   /** Set (or with null, clear) the custom pronunciations of a language. */
   setLexicon(language: LanguageCode, entries: Lexicon | null): void;

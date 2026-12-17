@@ -1,7 +1,9 @@
 //! Kernels. Feature maps are channel-major `[C][L]`; sequences fed to LSTMs and attention are
 //! time-major `[T][C]`. Weights keep torch's layouts.
 
+use crate::par::{par_for, Shared};
 use crate::simd::{cos_cycles, F4};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[inline]
 pub fn dot(a: &[f32], b: &[f32]) -> f32 {
@@ -34,7 +36,7 @@ fn axpy(y: &mut [f32], a: f32, x: &[f32]) {
     }
 }
 
-/// `linear` in 4 rows x 4 outputs dot-product register tiles.
+/// `linear` in 4 rows x 4 outputs dot-product register tiles, row blocks in parallel.
 fn linear_tiles(
     x: &[f32],
     t: usize,
@@ -47,45 +49,54 @@ fn linear_tiles(
     let bias = |o: usize| b.map_or(0.0, |b| b[o]);
     let t4 = t / 4 * 4;
     let o4 = n_out / 4 * 4;
-    for ti in (0..t4).step_by(4) {
-        for o in (0..o4).step_by(4) {
-            let mut acc = [F4::splat(0.0); 16];
-            assert!((ti + 4) * n_in <= x.len() && (o + 4) * n_in <= w.len());
-            // SAFETY: rows ti..ti+4 of x and o..o+4 of w are in bounds (asserted above).
-            unsafe {
-                let xp: [*const f32; 4] = std::array::from_fn(|r| x.as_ptr().add((ti + r) * n_in));
-                let wp: [*const f32; 4] = std::array::from_fn(|r| w.as_ptr().add((o + r) * n_in));
-                for i in (0..n_in).step_by(4) {
-                    let xv: [F4; 4] = std::array::from_fn(|r| F4::loadp(xp[r].add(i)));
-                    for c in 0..4 {
-                        let wv = F4::loadp(wp[c].add(i));
-                        for r in 0..4 {
-                            acc[r * 4 + c] = acc[r * 4 + c].mul_add(xv[r], wv);
+    assert!(x.len() >= t * n_in && w.len() >= n_out * n_in);
+    let ys = Shared::new(&mut y);
+    par_for(t4 / 4 + (t - t4), &|item| {
+        if item < t4 / 4 {
+            let ti = item * 4;
+            // SAFETY: rows ti..ti+4 of y belong to this item alone
+            let yr = unsafe { ys.slice(ti * n_out, 4 * n_out) };
+            for o in (0..o4).step_by(4) {
+                let mut acc = [F4::splat(0.0); 16];
+                // SAFETY: rows ti..ti+4 of x and o..o+4 of w are in bounds (asserted above).
+                unsafe {
+                    let xp: [*const f32; 4] =
+                        std::array::from_fn(|r| x.as_ptr().add((ti + r) * n_in));
+                    let wp: [*const f32; 4] =
+                        std::array::from_fn(|r| w.as_ptr().add((o + r) * n_in));
+                    for i in (0..n_in).step_by(4) {
+                        let xv: [F4; 4] = std::array::from_fn(|r| F4::loadp(xp[r].add(i)));
+                        for c in 0..4 {
+                            let wv = F4::loadp(wp[c].add(i));
+                            for r in 0..4 {
+                                acc[r * 4 + c] = acc[r * 4 + c].mul_add(xv[r], wv);
+                            }
                         }
                     }
                 }
-            }
-            for r in 0..4 {
-                for c in 0..4 {
-                    y[(ti + r) * n_out + o + c] = acc[r * 4 + c].hsum() + bias(o + c);
+                for r in 0..4 {
+                    for c in 0..4 {
+                        yr[r * n_out + o + c] = acc[r * 4 + c].hsum() + bias(o + c);
+                    }
                 }
             }
-        }
-        for o in o4..n_out {
-            for r in 0..4 {
-                y[(ti + r) * n_out + o] = dot(
-                    &x[(ti + r) * n_in..(ti + r + 1) * n_in],
-                    &w[o * n_in..(o + 1) * n_in],
-                ) + bias(o);
+            for o in o4..n_out {
+                for r in 0..4 {
+                    yr[r * n_out + o] = dot(
+                        &x[(ti + r) * n_in..(ti + r + 1) * n_in],
+                        &w[o * n_in..(o + 1) * n_in],
+                    ) + bias(o);
+                }
+            }
+        } else {
+            let ti = t4 + item - t4 / 4;
+            // SAFETY: row ti of y belongs to this item alone
+            let yr = unsafe { ys.slice(ti * n_out, n_out) };
+            for o in 0..n_out {
+                yr[o] = dot(&x[ti * n_in..(ti + 1) * n_in], &w[o * n_in..(o + 1) * n_in]) + bias(o);
             }
         }
-    }
-    for ti in t4..t {
-        for o in 0..n_out {
-            y[ti * n_out + o] =
-                dot(&x[ti * n_in..(ti + 1) * n_in], &w[o * n_in..(o + 1) * n_in]) + bias(o);
-        }
-    }
+    });
     y
 }
 
@@ -111,11 +122,21 @@ pub fn linear(
     y
 }
 
-// output tile of the convolution kernel: TR channels x 4*TV samples (best of 2-8 x 8-24 in V8)
-const TR: usize = 2;
-const TV: usize = 4;
+/// Output tile shapes of the convolution kernel, `(channels, 4-sample vectors)`. Which is fastest
+/// depends on the vector register count (16 on x86, 32 on ARM), so the host can time them on the
+/// device and pick one with `set_conv_tile`.
+pub const CONV_TILES: [(usize, usize); 4] = [(2, 4), (4, 2), (4, 4), (3, 4)];
+static CONV_TILE: AtomicUsize = AtomicUsize::new(0);
 
-/// One `R` channels x `4V` samples output tile. `wt` holds the weights packed per channel tile as
+pub fn set_conv_tile(i: usize) {
+    CONV_TILE.store(i.min(CONV_TILES.len() - 1), Ordering::Relaxed);
+}
+
+pub fn conv_tile_index() -> usize {
+    CONV_TILE.load(Ordering::Relaxed)
+}
+
+/// One `R` channels x `4V` samples output tile. `wt` holds the weights of the channel tile as
 /// `[CIN][K][R]`.
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
@@ -127,16 +148,18 @@ fn conv_tile<const R: usize, const V: usize>(
     k: usize,
     dil: usize,
     j: usize,
-    y: &mut [f32],
+    y: Shared<f32>,
+    ylen: usize,
     co: usize,
     lout: usize,
     bias: &[f32],
 ) {
     assert!(cin >= 1 && (cin - 1) * lx + j + (k - 1) * dil + 4 * V <= x.len());
     assert!(wt.len() >= cin * k * R && bias.len() >= R);
-    assert!((co + R - 1) * lout + j + 4 * V <= y.len());
+    assert!((co + R - 1) * lout + j + 4 * V <= ylen);
     let mut acc = [[F4::splat(0.0); V]; R];
-    // SAFETY: every read below is within the bounds asserted above.
+    // SAFETY: every access below is within the bounds asserted above; the caller gives this
+    // tile of y to one thread only.
     unsafe {
         let mut wp = wt.as_ptr();
         for ci in 0..cin {
@@ -155,7 +178,7 @@ fn conv_tile<const R: usize, const V: usize>(
         }
         for r in 0..R {
             let bv = F4::splat(bias[r]);
-            let yp = y.as_mut_ptr().add((co + r) * lout + j);
+            let yp = y.0.add((co + r) * lout + j);
             for v in 0..V {
                 acc[r][v].add(bv).storep(yp.add(4 * v));
             }
@@ -164,7 +187,7 @@ fn conv_tile<const R: usize, const V: usize>(
 }
 
 /// Stride-1 convolution without padding: `y[co][j] = sum w[co][ci][k] * x[ci][j + k*dil]`,
-/// x `[CIN][LX]`, in 4-channel x 8-sample register tiles.
+/// x `[CIN][LX]`, in register tiles of the selected shape.
 #[allow(clippy::too_many_arguments)]
 fn conv_valid(
     x: &[f32],
@@ -177,12 +200,32 @@ fn conv_valid(
     dil: usize,
     lout: usize,
 ) -> Vec<f32> {
-    let tile = 4 * TV;
+    match conv_tile_index() {
+        0 => conv_valid_t::<2, 4>(x, cin, lx, w, b, cout, k, dil, lout),
+        1 => conv_valid_t::<4, 2>(x, cin, lx, w, b, cout, k, dil, lout),
+        2 => conv_valid_t::<4, 4>(x, cin, lx, w, b, cout, k, dil, lout),
+        _ => conv_valid_t::<3, 4>(x, cin, lx, w, b, cout, k, dil, lout),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn conv_valid_t<const R: usize, const V: usize>(
+    x: &[f32],
+    cin: usize,
+    lx: usize,
+    w: &[f32],
+    b: Option<&[f32]>,
+    cout: usize,
+    k: usize,
+    dil: usize,
+    lout: usize,
+) -> Vec<f32> {
+    let tile = 4 * V;
     if !lout.is_multiple_of(tile) {
         // pad to whole tiles rather than run a scalar tail
         let lp = lout.div_ceil(tile) * tile;
         let xp = pad_rows(x, cin, lx, 0, lp - lout);
-        let yp = conv_valid(&xp, cin, lx + lp - lout, w, b, cout, k, dil, lp);
+        let yp = conv_valid_t::<R, V>(&xp, cin, lx + lp - lout, w, b, cout, k, dil, lp);
         let mut y = vec![0f32; cout * lout];
         for co in 0..cout {
             y[co * lout..(co + 1) * lout].copy_from_slice(&yp[co * lp..co * lp + lout]);
@@ -190,38 +233,62 @@ fn conv_valid(
         return y;
     }
     let mut y = vec![0f32; cout * lout];
+    let ylen = y.len();
     let bias = |o: usize| b.map_or(0.0, |b| b[o]);
-    let co4 = cout / TR * TR;
-    let j8 = lout / (4 * TV) * (4 * TV);
-    let mut wt = vec![0f32; cin * k * TR];
-    let mut bt = [0f32; TR];
-    for co in (0..co4).step_by(TR) {
+    let ntr = cout / R;
+    let co4 = ntr * R;
+    let tw = cin * k * R;
+    let mut wt = vec![0f32; ntr * tw];
+    for t in 0..ntr {
         for ci in 0..cin {
             for kk in 0..k {
-                for r in 0..TR {
-                    wt[(ci * k + kk) * TR + r] = w[((co + r) * cin + ci) * k + kk];
+                for r in 0..R {
+                    wt[t * tw + (ci * k + kk) * R + r] = w[((t * R + r) * cin + ci) * k + kk];
                 }
             }
         }
-        for (r, v) in bt.iter_mut().enumerate() {
-            *v = bias(co + r);
-        }
-        for j in (0..j8).step_by(4 * TV) {
-            conv_tile::<TR, TV>(x, cin, lx, &wt, k, dil, j, &mut y, co, lout, &bt);
-        }
     }
-    // channel tail: one output channel at a time, vectorised along time
-    for co in co4..cout {
-        let row = &mut y[co * lout..(co + 1) * lout];
-        row.fill(bias(co));
-        for ci in 0..cin {
-            for kk in 0..k {
-                let wv = w[(co * cin + ci) * k + kk];
-                let off = ci * lx + kk * dil;
-                axpy(row, wv, &x[off..off + lout]);
+    // work items: a channel tile times a block of about 1024 samples, then the leftover channels
+    let nj = lout / tile;
+    let jb = (1024 / tile).max(1);
+    let nb = nj.div_ceil(jb).max(1);
+    let ys = Shared::new(&mut y);
+    par_for(ntr * nb + (cout - co4), &|i| {
+        if i < ntr * nb {
+            let (t, blk) = (i / nb, i % nb);
+            let co = t * R;
+            let bt: [f32; R] = std::array::from_fn(|r| bias(co + r));
+            for jt in blk * jb..((blk + 1) * jb).min(nj) {
+                conv_tile::<R, V>(
+                    x,
+                    cin,
+                    lx,
+                    &wt[t * tw..(t + 1) * tw],
+                    k,
+                    dil,
+                    jt * tile,
+                    ys,
+                    ylen,
+                    co,
+                    lout,
+                    &bt,
+                );
+            }
+        } else {
+            // one output channel, vectorised along time
+            let co = co4 + i - ntr * nb;
+            // SAFETY: row co of y belongs to this item alone
+            let row = unsafe { ys.slice(co * lout, lout) };
+            row.fill(bias(co));
+            for ci in 0..cin {
+                for kk in 0..k {
+                    let wv = w[(co * cin + ci) * k + kk];
+                    let off = ci * lx + kk * dil;
+                    axpy(row, wv, &x[off..off + lout]);
+                }
             }
         }
-    }
+    });
     y
 }
 
@@ -383,11 +450,14 @@ pub fn conv_transpose1d(
 
 /// Snake: `v + sin(a v)^2 / a` per channel of `[C][L]`.
 pub fn snake(x: &mut [f32], c: usize, l: usize, alpha: &[f32]) {
-    for ci in 0..c {
+    assert!(x.len() >= c * l && alpha.len() >= c);
+    let xs = Shared::new(x);
+    par_for(c, &|ci| {
         let a = alpha[ci];
         let h = 0.5 / a;
         let (vs, vh) = (F4::splat(a / std::f32::consts::PI), F4::splat(h));
-        let row = &mut x[ci * l..(ci + 1) * l];
+        // SAFETY: channel ci belongs to this item alone
+        let row = unsafe { xs.slice(ci * l, l) };
         let mut j = 0;
         while j + 4 <= l {
             let v = F4::load(&row[j..]);
@@ -400,7 +470,7 @@ pub fn snake(x: &mut [f32], c: usize, l: usize, alpha: &[f32]) {
             let sn = (a * *v).sin();
             *v += sn * sn / a;
         }
-    }
+    });
 }
 
 pub fn leaky_relu(x: &mut [f32], slope: f32) {
@@ -447,8 +517,11 @@ pub fn layer_norm_channels(x: &mut [f32], c: usize, l: usize, g: &[f32], b: &[f3
 
 /// AdaIN: `(1 + gamma) * instance_norm(x) + beta`; `gb` holds gamma `[C]` then beta `[C]`.
 pub fn adain(x: &mut [f32], c: usize, l: usize, gb: &[f32], affine: Option<(&[f32], &[f32])>) {
-    for ci in 0..c {
-        let row = &mut x[ci * l..(ci + 1) * l];
+    assert!(x.len() >= c * l && gb.len() >= 2 * c);
+    let xs = Shared::new(x);
+    par_for(c, &|ci| {
+        // SAFETY: channel ci belongs to this item alone
+        let row = unsafe { xs.slice(ci * l, l) };
         let mean = row.iter().sum::<f32>() / l as f32;
         let var = row.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / l as f32;
         let inv = 1.0 / (var + 1e-5).sqrt();
@@ -458,7 +531,7 @@ pub fn adain(x: &mut [f32], c: usize, l: usize, gb: &[f32], affine: Option<(&[f3
         for v in row.iter_mut() {
             *v = *v * scale + shift;
         }
-    }
+    });
 }
 
 pub fn sigmoid(x: f32) -> f32 {
@@ -478,13 +551,19 @@ pub struct LstmDir<'a> {
 }
 
 pub fn bilstm(x: &[f32], t: usize, n_in: usize, h: usize, fw: LstmDir, bw: LstmDir) -> Vec<f32> {
+    let dirs = [fw, bw];
+    // input projections for every step first (parallel inside), then the two recurrences side by side
+    let pre: Vec<Vec<f32>> = dirs
+        .iter()
+        .map(|p| {
+            let bias: Vec<f32> = p.b_ih.iter().zip(p.b_hh).map(|(a, b)| a + b).collect();
+            linear(x, t, p.w_ih, Some(&bias), n_in, 4 * h)
+        })
+        .collect();
     let mut y = vec![0f32; t * 2 * h];
-    for (dir, p) in [fw, bw].into_iter().enumerate() {
-        let mut bias = p.b_ih.to_vec();
-        for (a, b) in bias.iter_mut().zip(p.b_hh) {
-            *a += b;
-        }
-        let pre = linear(x, t, p.w_ih, Some(&bias), n_in, 4 * h);
+    let ys = Shared::new(&mut y);
+    par_for(2, &|dir| {
+        let (p, pre) = (&dirs[dir], &pre[dir]);
         let mut hs = vec![0f32; h];
         let mut cs = vec![0f32; h];
         let mut g = vec![0f32; 4 * h];
@@ -501,8 +580,9 @@ pub fn bilstm(x: &[f32], t: usize, n_in: usize, h: usize, fw: LstmDir, bw: LstmD
                 cs[j] = f * cs[j] + i * gg;
                 hs[j] = o * cs[j].tanh();
             }
-            y[ti * 2 * h + dir * h..ti * 2 * h + dir * h + h].copy_from_slice(&hs);
+            // SAFETY: this direction's half of row ti belongs to this item alone
+            unsafe { ys.slice(ti * 2 * h + dir * h, h) }.copy_from_slice(&hs);
         }
-    }
+    });
     y
 }

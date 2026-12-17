@@ -1,6 +1,29 @@
 import { AudioContextLockedError, floatToWav } from "@dittli/tts-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createAudioContext, playSamples } from "../../packages/tts-core/src/audio.js";
+import { createAudioContext, playStream, startDelay } from "../../packages/tts-core/src/audio.js";
+
+async function* runsOf(...lens) {
+  const phonemes = lens.map((n) => n / 100);
+  for (let i = 0; i < lens.length; i++) {
+    yield {
+      samples: new Float32Array(lens[i]),
+      sampleRate: 8000,
+      gap: i ? 800 : 0,
+      index: i,
+      phonemes,
+      ms: 1,
+    };
+  }
+}
+
+const playSamples = ({ samples, sampleRate, audioContext, signal }) =>
+  playStream({
+    runs: (async function* () {
+      yield { samples, sampleRate, gap: 0, index: 0, phonemes: [1], ms: 0 };
+    })(),
+    audioContext,
+    signal,
+  });
 
 describe("floatToWav", () => {
   it("emits a valid RIFF/WAVE header", () => {
@@ -79,7 +102,7 @@ describe("createAudioContext", () => {
   });
 });
 
-describe("playSamples", () => {
+describe("playStream", () => {
   it("plays through to onended", async () => {
     const ctx = new globalThis.AudioContext();
     const samples = new Float32Array(16);
@@ -164,5 +187,31 @@ describe("playSamples", () => {
     });
     queueMicrotask(() => controller.abort());
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
+  });
+});
+
+describe("playStream scheduling", () => {
+  it("starts each run where the previous one plus its gap ends", async () => {
+    const ctx = new globalThis.AudioContext();
+    await playStream({ runs: runsOf(8000, 4000, 2000), audioContext: ctx });
+    const w = ctx._sources.map((s) => s._when);
+    expect(w[1] - w[0]).toBeCloseTo(1 + 0.1, 9);
+    expect(w[2] - w[1]).toBeCloseTo(0.5 + 0.1, 9);
+  });
+
+  it("holds the first run back only when synthesis is slower than playback", () => {
+    const fast = {
+      samples: new Float32Array(24000),
+      sampleRate: 24000,
+      gap: 0,
+      phonemes: [100, 100, 100],
+      ms: 100,
+    };
+    expect(startDelay(fast)).toBe(0);
+    // 2x slower than real time: run k is ready 2 s after run k-1, but run k-1 lasts only 1 s
+    const slow = { ...fast, ms: 2000 };
+    const d = startDelay(slow, 1);
+    expect(d).toBeGreaterThan(1.5);
+    expect(d).toBeLessThan(3);
   });
 });

@@ -60,6 +60,13 @@ def test_chunks_split_long_text() -> None:
     assert gk.chunks("") == []
 
 
+def test_overlong_sentence_splits_at_clause_mark() -> None:
+    runs = gk.chunks("Als der Zug endlich ankam, stiegen alle Reisenden hastig ein, " * 12 + "und fuhr los.")
+    assert len(runs) > 1
+    assert all(len(r) <= gk.MAX_PHON for r in runs)
+    assert all(r.endswith(",") for r in runs[:-1])
+
+
 @pytest.mark.parametrize(
     "word, expected",
     [("nasa", True), ("grosse", True), ("superpapagei", True), ("tv", False), ("isbn", False), ("oecd", False)],

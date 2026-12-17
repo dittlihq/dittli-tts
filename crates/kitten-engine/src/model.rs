@@ -2,6 +2,7 @@
 //! Mirrors kittenml's `TorchModel` (PL-BERT ALBERT, text encoder, prosody predictor, iSTFTNet decoder).
 
 use crate::ops::*;
+use crate::par::{par_for, Shared};
 use crate::simd::{cos_cycles, F4};
 use crate::weights::Weights;
 
@@ -182,15 +183,19 @@ impl Model {
         let l = "bert.encoder.albert_layer_groups.0.albert_layers.0";
         let dh = ALB_HID / ALB_HEADS;
         let scale = 1.0 / (dh as f32).sqrt();
-        let mut scores = vec![0f32; t];
         for _ in 0..ALB_LAYERS {
             let q = self.lin(&format!("{l}.attention.query"), &h, t, ALB_HID, ALB_HID);
             let k = self.lin(&format!("{l}.attention.key"), &h, t, ALB_HID, ALB_HID);
             let v = self.lin(&format!("{l}.attention.value"), &h, t, ALB_HID, ALB_HID);
             let mut ctx = vec![0f32; t * ALB_HID];
-            for hd in 0..ALB_HEADS {
+            let cs = Shared::new(&mut ctx);
+            // one item per head and block of 8 queries
+            let qb = t.div_ceil(8);
+            par_for(ALB_HEADS * qb, &|item| {
+                let (hd, blk) = (item / qb, item % qb);
                 let o = hd * dh;
-                for i in 0..t {
+                let mut scores = vec![0f32; t];
+                for i in blk * 8..((blk + 1) * 8).min(t) {
                     let qi = &q[i * ALB_HID + o..i * ALB_HID + o + dh];
                     let mut mx = f32::NEG_INFINITY;
                     for j in 0..t {
@@ -202,7 +207,8 @@ impl Model {
                         *s = (*s - mx).exp();
                         sum += *s;
                     }
-                    let c = &mut ctx[i * ALB_HID + o..i * ALB_HID + o + dh];
+                    // SAFETY: query i of head hd belongs to this item alone
+                    let c = unsafe { cs.slice(i * ALB_HID + o, dh) };
                     for j in 0..t {
                         let p = scores[j] / sum;
                         let vj = &v[j * ALB_HID + o..j * ALB_HID + o + dh];
@@ -211,7 +217,7 @@ impl Model {
                         }
                     }
                 }
-            }
+            });
             let mut a = self.lin(&format!("{l}.attention.dense"), &ctx, t, ALB_HID, ALB_HID);
             for (av, hv) in a.iter_mut().zip(&h) {
                 *av += hv;
@@ -402,7 +408,7 @@ impl Model {
     fn harmonic_source(
         &self,
         f0: &[f32],
-        mut rng: Option<&mut Rng>,
+        rng: Option<&mut Rng>,
     ) -> (Vec<f32>, Vec<f32>, usize) {
         let nf = f0.len();
         let n = nf * UP;
@@ -441,27 +447,38 @@ impl Model {
         ];
         // the per-harmonic Gaussian noise passes through l_linear as one Gaussian
         let wnorm = lw[..HARMONICS].iter().map(|v| v * v).sum::<f32>().sqrt();
+        // noise first: one sequential stream, so the result does not depend on the thread count
         let mut src = vec![0f32; n];
-        for (i, out) in src.iter_mut().enumerate() {
-            let pos = ((i as f32 + 0.5) / UP as f32 - 0.5).max(0.0);
-            let i0 = (pos as usize).min(nf - 1);
-            let lam = F4::splat(pos - i0 as f32);
-            let voiced = f0[i / UP] > 10.0;
-            let mut s = lb;
-            if voiced {
-                let mut sum = F4::splat(0.0);
-                for v in 0..3 {
-                    let o = i0 * HP + 4 * v;
-                    let r = F4::load(&base[o..]).mul_add(lam, F4::load(&delta[o..]));
-                    sum = sum.mul_add(wv[v], cos_cycles(r));
-                }
-                s += sum.hsum();
+        if let Some(r) = rng {
+            for (i, v) in src.iter_mut().enumerate() {
+                let voiced = f0[i / UP] > 10.0;
+                *v = r.normal() * wnorm * if voiced { 0.003 } else { 0.1 / 3.0 };
             }
-            if let Some(r) = rng.as_deref_mut() {
-                s += r.normal() * wnorm * if voiced { 0.003 } else { 0.1 / 3.0 };
-            }
-            *out = s.tanh();
         }
+        const BLOCK: usize = 4096;
+        let ss = Shared::new(&mut src);
+        par_for(n.div_ceil(BLOCK), &|blk| {
+            let a = blk * BLOCK;
+            // SAFETY: this block of samples belongs to this item alone
+            let out = unsafe { ss.slice(a, BLOCK.min(n - a)) };
+            for (o, v) in out.iter_mut().enumerate() {
+                let i = a + o;
+                let pos = ((i as f32 + 0.5) / UP as f32 - 0.5).max(0.0);
+                let i0 = (pos as usize).min(nf - 1);
+                let lam = F4::splat(pos - i0 as f32);
+                let mut s = lb + *v;
+                if f0[i / UP] > 10.0 {
+                    let mut sum = F4::splat(0.0);
+                    for q in 0..3 {
+                        let o = i0 * HP + 4 * q;
+                        let r = F4::load(&base[o..]).mul_add(lam, F4::load(&delta[o..]));
+                        sum = sum.mul_add(wv[q], cos_cycles(r));
+                    }
+                    s += sum.hsum();
+                }
+                *v = s.tanh();
+            }
+        });
         // STFT, center=True with reflect padding
         let pad = N_FFT / 2;
         let frames = n / HOP + 1;

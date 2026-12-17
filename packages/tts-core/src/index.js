@@ -11,7 +11,7 @@
  * (and `tts-core/ort-wasm/`) into one tree at `assetBase`. See README.
  */
 
-import { createAudioContext, playSamples } from "./audio.js";
+import { createAudioContext, playStream } from "./audio.js";
 import { Engine } from "./engine.js";
 import {
   _defaultOrtAssetBase,
@@ -131,6 +131,21 @@ export class DittliTTS {
 
   /** Pure inference. Returns decoded float samples + sample rate. */
   async synthesize(text, opts = {}) {
+    const { engine, text: t } = await this._prepare(text, opts);
+    return engine.synthesize(t, { speaker: opts.speaker, speed: opts.speed, signal: opts.signal });
+  }
+
+  /**
+   * Run-by-run inference: yields `{ samples, sampleRate, gap, index, phonemes, ms }` as each run
+   * (at most one or a few sentences) is ready. `gap` is the silence, in samples, that goes before
+   * the run; joining runs with their gaps gives exactly what `synthesize()` returns.
+   */
+  async *stream(text, opts = {}) {
+    const { engine, text: t } = await this._prepare(text, opts);
+    yield* engine.stream(t, { speaker: opts.speaker, speed: opts.speed, signal: opts.signal });
+  }
+
+  async _prepare(text, opts) {
     if (this._disposed) throw new Error("DittliTTS: instance has been disposed");
     const lang = _normalizeLanguage(opts.language || this._primaryLanguage);
     let engine = this._engines.get(lang);
@@ -139,12 +154,7 @@ export class DittliTTS {
       engine = this._engines.get(lang);
     }
     const base = this._lexicons.get(lang);
-    text = applyLexicon(text, opts.lexicon ? { ...base, ...opts.lexicon } : base);
-    return engine.synthesize(text, {
-      speaker: opts.speaker,
-      speed: opts.speed,
-      signal: opts.signal,
-    });
+    return { engine, text: applyLexicon(text, opts.lexicon ? { ...base, ...opts.lexicon } : base) };
   }
 
   /**
@@ -169,7 +179,11 @@ export class DittliTTS {
     return engine.voices;
   }
 
-  /** Synthesize and play through an instance-owned AudioContext. */
+  /**
+   * Synthesize and play through an instance-owned AudioContext. Playback starts as soon as the
+   * first run is ready; later runs are scheduled sample-accurately behind it, so the audio is the
+   * same as playing `synthesize()`'s output.
+   */
   async play(text, opts = {}) {
     if (this._disposed) throw new Error("DittliTTS: instance has been disposed");
 
@@ -185,16 +199,12 @@ export class DittliTTS {
     }
 
     try {
-      const { samples, sampleRate } = await this.synthesize(text, {
-        ...opts,
-        signal: internal.signal,
-      });
+      // created before the first await, while the user gesture still counts
       if (!this._audioContext) {
         this._audioContext = createAudioContext();
       }
-      await playSamples({
-        samples,
-        sampleRate,
+      await playStream({
+        runs: this.stream(text, { ...opts, signal: internal.signal }),
         audioContext: this._audioContext,
         signal: internal.signal,
       });

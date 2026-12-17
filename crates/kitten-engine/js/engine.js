@@ -1,0 +1,104 @@
+// Main-thread handle for the Pico engine. Picks the build for this browser:
+//  - threads only when the page is cross-origin isolated (COOP/COEP headers), since shared
+//    WebAssembly memory needs SharedArrayBuffer; otherwise the single-thread build, still in a
+//    worker so synthesis never blocks the page;
+//  - relaxed SIMD (fused multiply-add) when the browser validates it.
+
+// (module (func (result v128) v128.const 0 v128.const 0 v128.const 0 f32x4.relaxed_madd))
+const RELAXED_PROBE = (() => {
+  const c = [0xfd, 0x0c, ...new Array(16).fill(0)];
+  const body = [0x00, ...c, ...c, ...c, 0xfd, 0x85, 0x02, 0x0b];
+  const header = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
+  const types = [0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7b];
+  const funcs = [0x03, 0x02, 0x01, 0x00];
+  const code = [0x0a, body.length + 2, 0x01, body.length, ...body];
+  return new Uint8Array([...header, ...types, ...funcs, ...code]);
+})();
+
+export function detect() {
+  const threads =
+    globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer !== "undefined";
+  const relaxed = WebAssembly.validate(RELAXED_PROBE);
+  return { threads, relaxed };
+}
+
+/** Default helper count: phones have big.LITTLE cores, so more than 4 rarely pays. */
+export function defaultThreads() {
+  return Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency || 2) - 1));
+}
+
+export class KittenEngine {
+  /**
+   * @param {object} o
+   * @param {string|URL} o.base   directory holding kitten*.wasm and worker.js
+   * @param {ArrayBuffer} o.weights  engine weight file
+   * @param {number} [o.threads]  total threads; ignored (1) without cross-origin isolation
+   * @param {boolean} [o.relaxed] allow the relaxed-SIMD build (default: when supported)
+   */
+  static async create({ base, weights, threads, relaxed }) {
+    const caps = detect();
+    const n = caps.threads ? (threads ?? defaultThreads()) : 1;
+    const useRelaxed = caps.relaxed && relaxed !== false;
+    const name = `kitten${n > 1 ? "-mt" : ""}${useRelaxed ? "-relaxed" : ""}.wasm`;
+    const module = await WebAssembly.compileStreaming(fetch(new URL(name, base)));
+    const url = new URL("worker.js", base).href;
+    const eng = new KittenEngine(new Worker(url, { type: "module" }));
+    const info = await eng.#call({ type: "init", module, weights, threads: n, url }, [weights]);
+    eng.info = { ...info, build: name, isolated: caps.threads, relaxed: useRelaxed };
+    return eng;
+  }
+
+  #worker;
+  #next = 1;
+  #pending = new Map();
+
+  constructor(worker) {
+    this.#worker = worker;
+    worker.onmessage = ({ data }) => {
+      const p = this.#pending.get(data.id);
+      if (!p) return;
+      this.#pending.delete(data.id);
+      if (data.error) p.reject(new Error(data.error));
+      else p.resolve(data.result);
+    };
+    worker.onerror = (ev) => {
+      for (const p of this.#pending.values()) p.reject(new Error(ev.message));
+      this.#pending.clear();
+    };
+  }
+
+  #call(msg, transfer = []) {
+    const id = this.#next++;
+    return new Promise((resolve, reject) => {
+      this.#pending.set(id, { resolve, reject });
+      this.#worker.postMessage({ ...msg, id }, transfer);
+    });
+  }
+
+  /** @returns {Promise<{wav: Float32Array, durations: Uint32Array, ms: number}>} */
+  synthesize(tokens, style, { speed = 1, seed = 1 } = {}) {
+    return this.#call({
+      type: "synthesize",
+      tokens: Uint32Array.from(tokens),
+      style: Float32Array.from(style),
+      speed,
+      seed,
+    });
+  }
+
+  /** Times each convolution tile on this device on one synthesis and keeps the fastest. */
+  autotune(tokens, style, { reps = 2 } = {}) {
+    return this.#call({
+      type: "autotune",
+      tokens: Uint32Array.from(tokens),
+      style: Float32Array.from(style),
+      speed: 1,
+      seed: 1,
+      reps,
+    });
+  }
+
+  terminate() {
+    this.#worker.terminate();
+  }
+}

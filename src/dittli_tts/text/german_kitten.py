@@ -854,11 +854,20 @@ def phonemize(text: str, normalise: bool = True) -> str:
     return " ".join(out)
 
 
+def _cut(ps: str) -> int:
+    """Where to split an overlong sentence: after the last clause mark that leaves at least a
+    third of a run on the left (prosody resets naturally there), else at the last word gap."""
+    for i in range(MAX_PHON - 1, MAX_PHON // 3, -1):
+        if ps[i] in ",;:" and ps[i + 1] == " ":
+            return i + 1
+    cut = ps.rfind(" ", 0, MAX_PHON)
+    return cut if cut > 0 else MAX_PHON
+
+
 def _wrap(ps: str) -> list[str]:
     out = []
     while len(ps) > MAX_PHON:
-        cut = ps.rfind(" ", 0, MAX_PHON)
-        cut = cut if cut > 0 else MAX_PHON
+        cut = _cut(ps)
         out.append(ps[:cut])
         ps = ps[cut:].strip()
     if ps:

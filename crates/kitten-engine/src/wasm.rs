@@ -107,3 +107,28 @@ pub extern "C" fn kitten_durations() -> *const u32 {
             .map_or(std::ptr::null(), |o| o.durations.as_ptr())
     })
 }
+
+/// Parks a helper thread in the `par_for` pool; never returns. The host calls it from each extra
+/// worker after it set the worker's stack pointer and TLS block.
+#[cfg(target_feature = "atomics")]
+#[no_mangle]
+pub extern "C" fn kitten_worker() {
+    crate::par::worker_loop()
+}
+
+/// Threads that take part in `par_for`: 1 for the single-thread build.
+#[no_mangle]
+pub extern "C" fn kitten_threads() -> u32 {
+    crate::par::threads() as u32
+}
+
+#[no_mangle]
+pub extern "C" fn kitten_tile_count() -> u32 {
+    crate::ops::CONV_TILES.len() as u32
+}
+
+/// Selects the convolution register tile; the host times each on the device and keeps the best.
+#[no_mangle]
+pub extern "C" fn kitten_set_tile(i: u32) {
+    crate::ops::set_conv_tile(i as usize)
+}

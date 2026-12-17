@@ -233,9 +233,25 @@ mod imp {
 pub use imp::F4;
 
 impl F4 {
+    /// self + a * b; fused where the relaxed-SIMD build lets the engine pick.
+    #[cfg(not(any(
+        all(target_arch = "wasm32", target_feature = "relaxed-simd"),
+        all(target_arch = "x86_64", target_feature = "fma")
+    )))]
     #[inline(always)]
     pub fn mul_add(self, a: F4, b: F4) -> F4 {
         self.add(a.mul(b))
+    }
+    // natively, an FMA build stands in for the relaxed-SIMD browser build in quality checks
+    #[cfg(all(target_arch = "x86_64", target_feature = "fma"))]
+    #[inline(always)]
+    pub fn mul_add(self, a: F4, b: F4) -> F4 {
+        F4(unsafe { core::arch::x86_64::_mm_fmadd_ps(a.0, b.0, self.0) })
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "relaxed-simd"))]
+    #[inline(always)]
+    pub fn mul_add(self, a: F4, b: F4) -> F4 {
+        F4(core::arch::wasm32::f32x4_relaxed_madd(a.0, b.0, self.0))
     }
 }
 
