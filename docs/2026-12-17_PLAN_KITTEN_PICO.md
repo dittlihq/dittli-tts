@@ -59,8 +59,37 @@ StyleTTS2 / Kokoro-style architecture, `"type": "KITTEN2_TINY"`:
   scale per block, ~1 % sensitive weights kept int8, float32 activations,
   requires onnxruntime >= 1.20 / opset 21. We are on onnxruntime-web 1.26.
 
-Not yet verified (needs the ONNX files): exact input/output names and
-shapes, full op list, whether ORT expands DQ weights to fp32 at load.
+### Verified from the ONNX files (2026-12-17)
+
+- I/O, identical for int8 (opset 17) and int4 (opset 21):
+  `input_ids int64 [1, T]`, `style float32 [1, 256]`, `speed float32 [1]`
+  -> `waveform float32 [samples]`, `durations int64 [T]`.
+- ~3.9k nodes (int4: 4.4k, extra Casts). Notable ops: 154
+  `DequantizeLinear`, 5 `LSTM`, 7 `ConvTranspose`, 29 `LayerNormalization`,
+  `CumSum`/`Range`/`Resize` (duration expansion), `Sin`/`Cos`/`Atan` (iSTFT
+  phase), one `RandomNormalLike` (output is not bit-deterministic).
+- Voice packs: `voices_<lang>.npz`, one float32 `[510, 256]` array per voice
+  (522 KB). The row is chosen by token count: `pack[min(T - 1, 509)]`.
+- Input recipe (kittenml 0.9.9, `kittentts2_tiny/model.py`):
+  `[0] + vocab ids + [10] + [0]`; `(`/`)` map to `,`; symbols outside
+  `vocab.json` are dropped. Text over 350 phonemes is cut at sentence ends
+  into separate runs, joined with 0.15 s of silence. Per run: the end
+  token's frames are trimmed (`(durations[-1] - 1) * samples_per_frame`),
+  plus 5 ms fades.
+- German voices: Anna, Mia (female), Lukas, Paul (male). English:
+  Eleanor, Edith, Otis, Frank.
+
+Timing, "hello world" sentence, 45 tokens -> 3.0 s audio, 1 thread:
+
+| Runtime | Session create | Run (warm) |
+|---|---|---|
+| onnxruntime 1.32 native, int8 | 0.33 s | 209 ms |
+| onnxruntime 1.32 native, int4 | 0.36 s | 236 ms |
+| onnxruntime-web 1.26 WASM (Node), int8 | 1.5 s | 510-660 ms |
+| onnxruntime-web 1.26 WASM (Node), int4 | 1.4 s | 520-700 ms |
+
+Gate (a) passes: the int4 graph loads and runs in onnxruntime-web WASM and
+matches native output level (RMS 0.156 both).
 
 ### Per-language assets
 
@@ -91,6 +120,28 @@ will compress poorly, so expect a similar transfer size.
 ---
 
 ## G2P (the main open question)
+
+### What training actually used for English (verified)
+
+kittenml's English front end (`frontend/english.py`, "no espeak"):
+`tts_norm.normalize` (num2words-based text expansion) -> misaki `en.G2P`
+(lexicons `us_gold.json` + `us_silver.json`, spaCy `en_core_web_sm` POS
+tags) -> CMUdict in misaki's alphabet (`cmu_misaki_us.json`) -> the BART
+(0.75 M params) for words neither knows -> `ɾ`->`T`, `ʔ`->`t` -> FOLD table
+-> drop symbols outside `vocab.json`. misaki and the KittenML files are
+Apache-2.0. `kittenml` itself depends on espeak-ng / phonemizer for other
+languages, so it is a dev-time reference only, never a dependency.
+
+Lexicon sizes: gold 90 k entries (790 POS-dependent), silver 93 k, CMU
+125 k of which 76 k are not in gold/silver. Merged: 7.25 MB raw, 1.93 MB
+gzip. The plan's 6.43 MB G2P estimate missed the misaki lexicons; the
+English pack still lands near today's size (~14 MB raw, ~7 MB gzip).
+
+spaCy is not portable to the browser. The JS port replaces it with a small
+heuristic tagger (punctuation, CD, DT, IN, TO, PRP, NNP); POS-dependent
+entries fall back to `DEFAULT`. Parity against the Python reference is
+measured on a fixed corpus.
+
 
 Pico consumes IPA-style tokens (178-symbol vocabulary).
 
