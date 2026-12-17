@@ -2,7 +2,7 @@
  * Audio helpers: float samples → WAV bytes, and direct playback via
  * Web Audio API.
  *
- * The `DittliTTS` instance owns the `AudioContext` — `PlaybackQueue`
+ * The `DittliTTS` instance owns the `AudioContext` — `playSamples`
  * takes one as a parameter rather than constructing its own, so that
  * test environments and multi-instance apps don't get a stray context
  * per `play()` call.
@@ -80,8 +80,18 @@ export function createAudioContext() {
   }
 }
 
-async function _resumeIfSuspended(audioContext) {
-  // Resolve the autoplay-policy lock before starting a source, otherwise
+/**
+ * Play `samples` through `audioContext`. Resolves when playback ends
+ * or `signal` aborts. The returned cleanup is internal: this owns the
+ * `AudioBufferSourceNode` for the duration of the call.
+ */
+export async function playSamples({ samples, sampleRate, audioContext, signal }) {
+  if (!audioContext) {
+    throw new Error("playSamples requires an audioContext");
+  }
+  if (signal?.aborted) throw _abortError(signal);
+
+  // Resolve the autoplay-policy lock before starting the source, otherwise
   // the first scheduled buffer can play silent or with a clipped onset.
   if (audioContext.state === "suspended") {
     try {
@@ -90,104 +100,44 @@ async function _resumeIfSuspended(audioContext) {
       // resume failed; let start() surface a more specific error if it can
     }
   }
-}
+  if (signal?.aborted) throw _abortError(signal);
 
-/**
- * Gapless playback of a sequence of buffers that arrive over time.
- * Each `enqueue()` schedules its buffer to start where the previous one
- * ends; if the producer falls behind, the next buffer starts
- * immediately. `drain()` resolves when the last enqueued buffer has
- * finished; aborting `signal` stops everything and rejects pending
- * `drain()` / `enqueue()` calls.
- */
-export class PlaybackQueue {
-  constructor({ audioContext, signal }) {
-    if (!audioContext) throw new Error("PlaybackQueue requires an audioContext");
-    this._ctx = audioContext;
-    this._signal = signal;
-    this._nextTime = 0;
-    this._active = new Set();
-    this._idleWaiters = [];
-    this._aborted = false;
-    this._onAbort = () => this.stop();
-    if (signal) signal.addEventListener("abort", this._onAbort, { once: true });
-  }
-
-  async enqueue(samples, sampleRate) {
-    if (this._aborted || this._signal?.aborted) throw _abortError(this._signal);
-    await _resumeIfSuspended(this._ctx);
-    if (this._aborted || this._signal?.aborted) throw _abortError(this._signal);
-    if (samples.length === 0) return;
-
-    const buffer = this._ctx.createBuffer(1, samples.length, sampleRate);
+  return await new Promise((resolve, reject) => {
+    const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
     buffer.getChannelData(0).set(samples);
-    const source = this._ctx.createBufferSource();
+
+    const source = audioContext.createBufferSource();
     source.buffer = buffer;
-    source.connect(this._ctx.destination);
+    source.connect(audioContext.destination);
 
-    const now = this._ctx.currentTime ?? 0;
-    const when = Math.max(now, this._nextTime);
-    this._nextTime = when + samples.length / sampleRate;
-
-    this._active.add(source);
-    source.onended = () => {
-      this._active.delete(source);
+    // Hoisted so settle() can reference it even if onended fires
+    // synchronously during start() (zero-length buffer, some browsers).
+    let onAbort;
+    let settled = false;
+    const settle = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      if (signal && onAbort) signal.removeEventListener("abort", onAbort);
       try {
         source.disconnect();
       } catch {
         // already disconnected
       }
-      if (this._active.size === 0) this._wakeIdle();
+      fn(value);
     };
-    source.start(when);
-  }
 
-  /** Resolves once every enqueued buffer has finished playing. */
-  drain() {
-    if (this._aborted || this._signal?.aborted) {
-      return Promise.reject(_abortError(this._signal));
-    }
-    if (this._active.size === 0) {
-      this._release();
-      return Promise.resolve();
-    }
-    return new Promise((resolve, reject) => {
-      this._idleWaiters.push({ resolve, reject });
-    });
-  }
+    source.onended = () => settle(resolve);
 
-  _wakeIdle() {
-    const waiters = this._idleWaiters;
-    this._idleWaiters = [];
-    if (waiters.length > 0) this._release();
-    for (const w of waiters) w.resolve();
-  }
-
-  /** Stop all scheduled audio. Idempotent. */
-  stop() {
-    if (this._aborted) return;
-    this._aborted = true;
-    for (const source of this._active) {
-      source.onended = null;
+    onAbort = () => {
       try {
         source.stop();
       } catch {
-        // not started or already stopped
+        // already stopped
       }
-      try {
-        source.disconnect();
-      } catch {
-        // already disconnected
-      }
-    }
-    this._active.clear();
-    const waiters = this._idleWaiters;
-    this._idleWaiters = [];
-    this._release();
-    for (const w of waiters) w.reject(_abortError(this._signal));
-  }
+      settle(reject, _abortError(signal));
+    };
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
 
-  _release() {
-    this._signal?.removeEventListener("abort", this._onAbort);
-  }
+    source.start();
+  });
 }

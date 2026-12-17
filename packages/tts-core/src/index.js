@@ -11,8 +11,7 @@
  * (and `tts-core/ort-wasm/`) into one tree at `assetBase`. See README.
  */
 
-import { createAudioContext, PlaybackQueue } from "./audio.js";
-import { splitText } from "./chunk.js";
+import { createAudioContext, playSamples } from "./audio.js";
 import { Engine } from "./engine.js";
 import {
   _defaultOrtAssetBase,
@@ -156,28 +155,20 @@ export class DittliTTS {
       else userSignal.addEventListener("abort", onUserAbort, { once: true });
     }
 
-    let queue = null;
     try {
-      const chunks = opts.chunk === false ? [text] : splitText(text);
-      if (chunks.length === 0) return;
-      // Created before the first await so it stays inside the user
-      // gesture that called play() (autoplay policy).
+      const { samples, sampleRate } = await this.synthesize(text, {
+        ...opts,
+        signal: internal.signal,
+      });
       if (!this._audioContext) {
         this._audioContext = createAudioContext();
       }
-      queue = new PlaybackQueue({ audioContext: this._audioContext, signal: internal.signal });
-      // Chunk n+1 is synthesized while chunk n plays.
-      for (const chunk of chunks) {
-        const { samples, sampleRate } = await this.synthesize(chunk, {
-          ...opts,
-          signal: internal.signal,
-        });
-        await queue.enqueue(samples, sampleRate);
-      }
-      await queue.drain();
-    } catch (err) {
-      queue?.stop();
-      throw err;
+      await playSamples({
+        samples,
+        sampleRate,
+        audioContext: this._audioContext,
+        signal: internal.signal,
+      });
     } finally {
       if (userSignal) userSignal.removeEventListener("abort", onUserAbort);
       if (this._currentPlayController === internal) {
