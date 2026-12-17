@@ -1,4 +1,4 @@
-// Main-thread handle for the Pico engine. Picks the build for this browser:
+// Main-thread handle for the WebAssembly engine. Picks the build for this browser:
 //  - threads only when the page is cross-origin isolated (COOP/COEP headers), since shared
 //    WebAssembly memory needs SharedArrayBuffer; otherwise the single-thread build, still in a
 //    worker so synthesis never blocks the page;
@@ -40,10 +40,10 @@ export function defaultThreads() {
   return Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency || 2) - 1));
 }
 
-export class KittenEngine {
+export class WasmEngine {
   /**
    * @param {object} o
-   * @param {string|URL} o.base   directory holding kitten*.wasm and worker.js (relative to the page)
+   * @param {string|URL} o.base   directory holding dittli*.wasm and worker.js (relative to the page)
    * @param {ArrayBuffer} o.weights  engine weight file
    * @param {number} [o.threads]  total threads; ignored (1) without cross-origin isolation
    * @param {boolean} [o.relaxed] allow the relaxed-SIMD build (default: when supported)
@@ -52,14 +52,14 @@ export class KittenEngine {
     const caps = detect();
     const dir = new URL(base, globalThis.location?.href);
     if (typeof Worker === "undefined") {
-      const name = caps.relaxed && relaxed !== false ? "kitten-relaxed.wasm" : "kitten.wasm";
+      const name = caps.relaxed && relaxed !== false ? "dittli-relaxed.wasm" : "dittli.wasm";
       const runner = await Runner.create(await compile(new URL(name, dir)), weights);
-      const eng = new KittenEngine(null, runner);
+      const eng = new WasmEngine(null, runner);
       eng.info = {
         ...runner.info(),
         build: name,
         isolated: false,
-        relaxed: name !== "kitten.wasm",
+        relaxed: name !== "dittli.wasm",
       };
       return eng;
     }
@@ -69,19 +69,19 @@ export class KittenEngine {
       // keep a copy: a failed threaded start falls back to one thread
       const copy = weights.slice(0);
       try {
-        return await KittenEngine.#start(dir, copy, n, useRelaxed, caps);
+        return await WasmEngine.#start(dir, copy, n, useRelaxed, caps);
       } catch {
-        return KittenEngine.#start(dir, weights, 1, useRelaxed, caps);
+        return WasmEngine.#start(dir, weights, 1, useRelaxed, caps);
       }
     }
-    return KittenEngine.#start(dir, weights, 1, useRelaxed, caps);
+    return WasmEngine.#start(dir, weights, 1, useRelaxed, caps);
   }
 
   static async #start(dir, weights, n, useRelaxed, caps) {
-    const name = `kitten${n > 1 ? "-mt" : ""}${useRelaxed ? "-relaxed" : ""}.wasm`;
+    const name = `dittli${n > 1 ? "-mt" : ""}${useRelaxed ? "-relaxed" : ""}.wasm`;
     const module = await compile(new URL(name, dir));
     const url = new URL("worker.js", dir).href;
-    const eng = new KittenEngine(new Worker(url, { type: "module" }));
+    const eng = new WasmEngine(new Worker(url, { type: "module" }));
     try {
       const info = await eng.#call({ type: "init", module, weights, threads: n, url }, [weights]);
       eng.info = { ...info, build: name, isolated: caps.threads, relaxed: useRelaxed };

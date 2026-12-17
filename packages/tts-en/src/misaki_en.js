@@ -1,6 +1,6 @@
 /**
  * US English lexicon G2P, a port of misaki 0.9.4 `en.py` (Apache-2.0,
- * hexgrad) as used to phonemise the Kitten TTS 2 training text.
+ * hexgrad) as used to phonemise the model's training text.
  *
  * Differences from the Python original, all forced by the browser:
  * - spaCy's tokenizer and `en_core_web_sm` tagger are replaced by a
@@ -9,7 +9,7 @@
  *   proper nouns, POS-dependent heteronyms), so most words are unaffected.
  * - Markdown-style `[text](/phonemes/)` overrides (misaki `preprocess`)
  *   are not supported.
- * - British English is not ported (the Pico model is US English).
+ * - British English is not ported (the model is US English).
  *
  * Rule order, stress handling and number reading follow the Python code
  * line by line; keep it that way so parity tests stay meaningful.

@@ -1,9 +1,8 @@
 /**
- * English front end for Kitten TTS 2, a port of kittenml 0.9.9
- * `kittentts2_tiny/frontend` (`english.py`, `phonemize_v1.py`,
- * `__init__.py`): tts_norm -> misaki lexicon -> CMUdict -> BART ->
+ * English front end, a port of the upstream model's Python front end
+ * (see NOTICE; `english.py`, `phonemize_v1.py`, `__init__.py`): tts_norm -> misaki lexicon -> CMUdict -> BART ->
  * FOLD -> the model vocab, cut into runs of at most MAX_PHON phonemes.
- * No espeak anywhere, as in kittenml's English path.
+ * No espeak anywhere, as in the upstream English path.
  */
 
 import { BartG2P } from "./bart.js";
@@ -125,7 +124,7 @@ function* wrap(ps) {
   if (ps) yield ps;
 }
 
-export class KittenEnglishG2P {
+export class EnglishG2P {
   /**
    * @param {{ gold: object, silver: object, cmu: object }} lexicon
    * @param {BartG2P} bart

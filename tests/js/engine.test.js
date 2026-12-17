@@ -1,21 +1,14 @@
 /**
- * Engine tests with a mocked Pico engine: asset-fetch flow, metadata
+ * Engine tests with a mocked WebAssembly engine: asset-fetch flow, metadata
  * validation, AbortSignal propagation, abort during a run, and dispose.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  fake,
-  installFetch,
-  kittenMeta,
-  packAssets,
-  packRoutes,
-  resetFake,
-} from "./fake-engine.js";
+import { fake, installFetch, packAssets, packMeta, packRoutes, resetFake } from "./fake-engine.js";
 
-vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
+vi.mock("../../packages/tts-core/src/runner.js", () => import("./fake-engine.js"));
 
-const routes = (meta = kittenMeta("xx")) => packRoutes("xx", meta, "/base/");
+const routes = (meta = packMeta("xx")) => packRoutes("xx", meta, "/base/");
 
 function fakePack(opts = {}) {
   return {
@@ -57,7 +50,7 @@ describe("Engine.load", () => {
       expect.objectContaining({ assetBase: "/base/", onProgress }),
     );
     expect(e.loaded).toBe(true);
-    expect(e.runtime.build).toBe("kitten.wasm");
+    expect(e.runtime.build).toBe("dittli.wasm");
     expect(onProgress).toHaveBeenCalledWith(
       expect.objectContaining({ asset: "metadata", language: "xx" }),
     );
@@ -67,7 +60,7 @@ describe("Engine.load", () => {
   });
 
   it("throws when metadata is missing required fields", async () => {
-    installFetch(routes({ architecture: "kitten2", language: "xx" }));
+    installFetch(routes({ architecture: "dittli2", language: "xx" }));
     const e = await newEngine();
     await expect(e.load()).rejects.toThrow(/metadata sidecar/);
   });

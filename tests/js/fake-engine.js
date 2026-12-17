@@ -1,7 +1,7 @@
 /**
  * Shared fakes for tests that run tts-core without the WebAssembly engine.
  *
- *   vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
+ *   vi.mock("../../packages/tts-core/src/runner.js", () => import("./fake-engine.js"));
  *
  * The recorder lives on globalThis so it survives `vi.resetModules()`.
  */
@@ -18,12 +18,12 @@ export function resetFake() {
   fake.stall = null;
 }
 
-export class KittenEngine {
+export class WasmEngine {
   static async create(opts) {
     fake.created.push(opts);
-    return new KittenEngine();
+    return new WasmEngine();
   }
-  info = { build: "kitten.wasm", threads: 1, relaxed: false, isolated: false };
+  info = { build: "dittli.wasm", threads: 1, relaxed: false, isolated: false };
   async synthesize(tokens, style, opts) {
     fake.runs.push({ tokens: Array.from(tokens), style: Array.from(style), ...opts });
     if (fake.stall) await fake.stall;
@@ -42,10 +42,10 @@ export class KittenEngine {
   }
 }
 
-/** kitten2 metadata for language `lang` with voices Ann (default) and Bob. */
-export function kittenMeta(lang = "xx", overrides = {}) {
+/** Pack metadata for language `lang` with voices Ann (default) and Bob. */
+export function packMeta(lang = "xx", overrides = {}) {
   return {
-    architecture: "kitten2",
+    architecture: "dittli2",
     language: lang,
     sample_rate: 24000,
     vocab: { a: 43, b: 44, " ": 16, ",": 3 },
@@ -73,7 +73,7 @@ export function voiceBytes(rows, dim, fill) {
 }
 
 /** Routes for one language under `/tts/`: metadata, weights, Ann (100 + row), Bob (200 + row). */
-export function packRoutes(lang = "xx", meta = kittenMeta(lang), base = "/tts/") {
+export function packRoutes(lang = "xx", meta = packMeta(lang), base = "/tts/") {
   return {
     [`${base}${lang}/metadata.json`]: ok(meta),
     [`${base}${lang}/model.weights`]: ok(new Uint8Array([1, 2, 3, 4]).buffer),

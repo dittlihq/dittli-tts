@@ -1,8 +1,8 @@
 /**
- * Kitten TTS 2 model helpers: metadata validation, tokens, per-run
+ * Model helpers: metadata validation, tokens, per-run
  * post-processing, run joining. The model itself runs in ./engine.js.
  *
- * Mirrors kittenml 0.9.9 `kittentts2_tiny/model.py` (`_tokens`, `_chunk`,
+ * Mirrors the upstream reference `model.py` (`_tokens`, `_chunk`,
  * `generate`): tokens are `[0] + ids + [end] + [0]`, the style vector is
  * the voice pack row for the token count, the end token's frames are cut,
  * 5 ms fades, and runs are joined with `gap_seconds` of silence.
@@ -10,8 +10,8 @@
 
 const FADE_SAMPLES = 120;
 
-export function validateKittenMetadata(meta, source) {
-  if (meta.architecture !== "kitten2") {
+export function validateMetadata(meta, source) {
+  if (meta.architecture !== "dittli2") {
     throw new Error(`Unsupported model architecture "${meta.architecture}": ${source}`);
   }
   for (const k of [
@@ -60,7 +60,7 @@ export function phonemesToTokens(phonemes, vocab, endToken) {
 }
 
 /**
- * Trim and fade one run's waveform in place of kittenml's `_chunk`
+ * Trim and fade one run's waveform as the upstream `_chunk` does
  * post-processing. Returns a new Float32Array.
  */
 export function postprocessRun(wave, durations, keepStart) {

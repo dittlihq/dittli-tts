@@ -1,6 +1,6 @@
-"""Rule-based German G2P for the Kitten TTS 2 Pico German model.
+"""Rule-based German G2P for the German model.
 
-Pico's German voices were trained on espeak-ng output (GPL, not usable
+The model's German voices were trained on espeak-ng output (GPL, not usable
 here). This module writes the same phoneme alphabet from our own rules:
 vowel length, schwa reduction, stress marks before the stressed vowel,
 r-allophones (r / ɾ / ɐ / ɜ), final devoicing, prefix / compound / suffix
@@ -838,7 +838,7 @@ SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 
 
 def phonemize(text: str, normalise: bool = True) -> str:
-    """German text -> one Pico phoneme string."""
+    """German text -> one model phoneme string."""
     if normalise:
         text = normalize(text)
     text = "".join(ACCENTS.get(c, c) for c in text.lower())

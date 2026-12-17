@@ -1,5 +1,5 @@
 # Python dev tooling for the npm packs: the German G2P source of truth
-# (src/dittli_tts/text/german_kitten.py), its tests, and the pack/engine
+# (src/dittli_tts/text/german.py), its tests, and the pack/engine
 # build scripts. Not published.
 
 [project]
@@ -12,8 +12,8 @@ requires-python = ">=3.10"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = []
 
-# scripts/build_kitten_pack.py and export_kitten_engine.py need numpy;
-# dump_kitten_reference.py also needs torch and kittenml (install ad hoc).
+# scripts/build_pack.py and export_engine_weights.py need numpy;
+# dump_engine_reference.py also needs torch and the upstream Python package (install ad hoc).
 [dependency-groups]
 dev = [
     "numpy",

@@ -1,5 +1,5 @@
-//! Kitten TTS 2 Pico forward pass: tokens + style `[256]` + speed -> 24 kHz waveform and durations.
-//! Mirrors kittenml's `TorchModel` (PL-BERT ALBERT, text encoder, prosody predictor, iSTFTNet decoder).
+//! Model forward pass: tokens + style `[256]` + speed -> 24 kHz waveform and durations.
+//! Mirrors the upstream PyTorch `TorchModel` (PL-BERT ALBERT, text encoder, prosody predictor, iSTFTNet decoder).
 
 use crate::ops::*;
 use crate::par::{par_for, Shared};

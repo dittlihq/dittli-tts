@@ -1,8 +1,8 @@
 /**
- * @dittli/tts-en G2P parity against kittenml 0.9.9's English front
- * end (tts_norm -> misaki + spaCy -> CMUdict -> BART), the pipeline the
- * Pico training text went through. Fixtures were generated in a dev-only
- * Python env with espeak blocked; see docs/2026-12-17_PLAN_KITTEN_PICO.md.
+ * @dittli/tts-en G2P parity against the upstream English front end
+ * (tts_norm -> misaki + spaCy -> CMUdict -> BART), the pipeline the
+ * model's training text went through. Fixtures were generated in a dev-only
+ * Python env with espeak blocked; see docs/HISTORY.md.
  *
  * The JS port has no spaCy, so POS-dependent words can differ. The test
  * pins a floor so the rule tagger does not regress.
@@ -11,12 +11,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { float16ToFloat32 } from "../../packages/tts-core/src/kitten.js";
-import { BartG2P, KittenEnglishG2P } from "../../packages/tts-en/src/g2p_en.js";
+import { float16ToFloat32 } from "../../packages/tts-core/src/model.js";
+import { BartG2P, EnglishG2P } from "../../packages/tts-en/src/g2p_en.js";
 import { normalize } from "../../packages/tts-en/src/norm_en.js";
 import { cardinal, ordinal, year } from "../../packages/tts-en/src/num2words_en.js";
-import normRef from "./fixtures/kitten_en_norm_reference.json" with { type: "json" };
-import reference from "./fixtures/kitten_en_reference.json" with { type: "json" };
+import normRef from "./fixtures/en_norm_reference.json" with { type: "json" };
+import reference from "./fixtures/en_reference.json" with { type: "json" };
 
 const ASSETS = path.resolve(__dirname, "../../packages/tts-en/assets/en");
 
@@ -26,11 +26,7 @@ function loadG2P() {
   const bin = read("g2p_bart.bin");
   const weights = float16ToFloat32(new Uint16Array(bin.buffer, bin.byteOffset, bin.byteLength / 2));
   const vocab = JSON.parse(read("metadata.json")).vocab;
-  return new KittenEnglishG2P(
-    JSON.parse(read("lexicon.json")),
-    new BartG2P(manifest, weights),
-    vocab,
-  );
+  return new EnglishG2P(JSON.parse(read("lexicon.json")), new BartG2P(manifest, weights), vocab);
 }
 
 describe("num2words_en", () => {
@@ -61,7 +57,7 @@ describe("normalize (tts_norm port)", () => {
   it.each(normRef)("%s", (input, want) => expect(normalize(input)).toBe(want));
 });
 
-describe("Kitten English G2P parity", { timeout: 60000 }, () => {
+describe("English G2P parity", { timeout: 60000 }, () => {
   const g2p = loadG2P();
   const results = reference.map((r) => ({
     text: r.text,

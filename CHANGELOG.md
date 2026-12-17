@@ -14,9 +14,9 @@ All three npm packages move to 2.0.0 (breaking: different model, 24 kHz, new
 runtime, new asset layout). Package versions are set; not yet published.
 
 ### Changed
-- **`@dittli/tts-core` runs Kitten packs on its own engine** instead of
-  onnxruntime-web: a dependency-free Rust/WebAssembly port of Kitten TTS 2
-  Pico (`crates/kitten-engine`) in a Web Worker. On the dev machine it is
+- **`@dittli/tts-core` runs the packs on its own engine** instead of
+  onnxruntime-web: a dependency-free Rust/WebAssembly implementation of the
+  model (`crates/dittli-engine`) in a Web Worker. On the dev machine it is
   ready about 4x sooner and synthesises about 2x faster than
   onnxruntime-web, and the download shrinks from 16.5 MB to 4.5 MB per
   language. Threads when the page is cross-origin isolated (COOP/COEP),
@@ -31,13 +31,13 @@ runtime, new asset layout). Package versions are set; not yet published.
   start sooner.
 - **German G2P:** a sentence longer than one run (350 phonemes) is split
   after its last comma, semicolon or colon before falling back to a word gap.
-- **`@dittli/tts-en` now ships Kitten TTS 2 Pico** (KittenML, Apache-2.0)
+- **`@dittli/tts-en` now ships a new Apache-2.0 model** (credited in NOTICE)
   instead of the VITS model: 4 voices (Eleanor, Edith, Otis, Frank), 24 kHz.
-  The JS G2P is a port of the Pico training front end (misaki lexicon,
+  The JS G2P is a port of the model's training front end (misaki lexicon,
   CMUdict, BART fallback, text normalisation); no espeak.
-- **`@dittli/tts-de` now ships Kitten TTS 2 Pico** with 4 voices (Anna, Mia,
-  Lukas, Paul). Pico's German was trained on espeak-ng output; the new
-  rule-based G2P (`german_kitten.py`, mirrored by `g2p_de.js`) writes the
+- **`@dittli/tts-de` now ships the same model family** with 4 voices (Anna,
+  Mia, Lukas, Paul). Its German was trained on espeak-ng output; the new
+  rule-based G2P (`german.py`, mirrored by `g2p_de.js`) writes the
   same phoneme set (vowel length, stress, schwa, r-variants, prefix /
   compound / suffix splitting) without espeak.
 - **`@dittli/tts-de`: titles.** All-caps words are read as words when they
@@ -48,17 +48,17 @@ runtime, new asset layout). Package versions are set; not yet published.
   pronunciations.
 
 ### Added (licensing)
-- NOTICE credits Kitten TTS 2 Pico (KittenML), misaki (hexgrad) and the CMU
+- NOTICE credits the upstream model, misaki (hexgrad) and the CMU
   Pronouncing Dictionary; all three npm packages ship LICENSE and NOTICE,
   and `check-publish-assets.js` refuses to publish stale copies.
 
 ### Removed
 - `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
-  their metadata from `scripts/build_kitten_pack.py`.
+  their metadata from `scripts/build_pack.py`.
 - `@dittli/tts-core/ort-wasm/` and `copy-ort-wasm.js`: the package no longer
   bundles the 12 MB ORT WebAssembly.
 - **VITS support and the `onnxruntime-web` dependency** of `@dittli/tts-core`:
-  packs must be `kitten2`. Options `ortAssetBase` and `executionProviders`
+  packs must be `dittli2`. Options `ortAssetBase` and `executionProviders`
   are gone; `verbose` now only logs a failed warm-up.
 - **The TinyTTS-derived Python package**: VITS model, training, ONNX export,
   English G2P, symbol table, checkpoints (`G.pth`, `G_de.pth`), `tools/`,
@@ -67,7 +67,7 @@ runtime, new asset layout). Package versions are set; not yet published.
   published to PyPI. All of it remains in the git history.
 
 ### Added
-- **`@dittli/tts-core`: `kitten2` model architecture** selected by
+- **`@dittli/tts-core`: `dittli2` model architecture** selected by
   `metadata.architecture`. Voices via the existing
   `speaker` option, listed by `DittliTTS.voices()`.
 - **`@dittli/tts-core`: `stream()`** yields each run with its gap as soon as

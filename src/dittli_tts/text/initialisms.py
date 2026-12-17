@@ -1,6 +1,6 @@
 """Initialism expansion for the German G2P front end.
 
-A run of two or more uppercase letters that german_kitten did not lowercase
+A run of two or more uppercase letters that german did not lowercase
 (TV, ARD, ISBN) is spoken letter by letter. It runs before the text is
 lowercased: each run becomes the space-separated German letter names, which
 the G2P then reads as words. `packages/tts-de/src/norm_de.js` mirrors this.

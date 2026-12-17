@@ -1,7 +1,7 @@
-//! Per-block comparison against PyTorch dumps from scripts/dump_kitten_reference.py.
-//! Set KITTEN_WEIGHTS (engine weight file) and KITTEN_REF_DIR (dump directory); skipped otherwise.
+//! Per-block comparison against PyTorch dumps from scripts/dump_engine_reference.py.
+//! Set ENGINE_WEIGHTS (engine weight file) and ENGINE_REF_DIR (dump directory); skipped otherwise.
 
-use kitten_engine::{Model, Weights};
+use dittli_engine::{Model, Weights};
 use std::collections::HashMap;
 
 fn check(case: &str, model: &Model, refdir: &str) {
@@ -100,10 +100,10 @@ fn check(case: &str, model: &Model, refdir: &str) {
 #[test]
 fn matches_reference() {
     let (Ok(wpath), Ok(refdir)) = (
-        std::env::var("KITTEN_WEIGHTS"),
-        std::env::var("KITTEN_REF_DIR"),
+        std::env::var("ENGINE_WEIGHTS"),
+        std::env::var("ENGINE_REF_DIR"),
     ) else {
-        eprintln!("skipped: set KITTEN_WEIGHTS and KITTEN_REF_DIR");
+        eprintln!("skipped: set ENGINE_WEIGHTS and ENGINE_REF_DIR");
         return;
     };
     let model = Model::new(Weights::parse(&std::fs::read(wpath).unwrap()).unwrap());

@@ -1,11 +1,11 @@
-"""Build the assets of a Kitten TTS 2 Pico language pack.
+"""Build the assets of a language pack from the upstream model.
 
-Downloads the Apache-2.0 files of KittenML/kitten-tts-2-pico (development
+Downloads the upstream model's Apache-2.0 files from REPO (see NOTICE; development
 time only; the npm packages vendor the output and never fetch from
 HuggingFace) and writes them in the layout @dittli/tts-core expects:
 
-    <out>/<prefix>/metadata.json     architecture "kitten2", vocab, voices
-    <out>/<prefix>/model.weights     Pico engine weights, int4 (see export_kitten_engine.py)
+    <out>/<prefix>/metadata.json     architecture "dittli2", vocab, voices
+    <out>/<prefix>/model.weights     engine weights, int4 (see export_engine_weights.py)
     <out>/<prefix>/voices/<key>.bin  float16 style table [510, 256]
 
 English additionally gets the G2P data:
@@ -18,7 +18,7 @@ misaki's lexicons come from the installed `misaki` package (Apache-2.0);
 pass its data directory with --misaki-data. espeak-ng data is never used.
 
 Usage:
-    python scripts/build_kitten_pack.py en packages/tts-en/assets \
+    python scripts/build_pack.py en packages/tts-en/assets \
         --misaki-data <site-packages>/misaki/data
 """
 
@@ -32,13 +32,13 @@ import struct
 import urllib.request
 import zipfile
 
-import export_kitten_engine as engine_export
+import export_engine_weights as engine_export
 import numpy as np
 
 REPO = "https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/main/"
-CACHE = os.path.join(os.path.expanduser("~"), ".cache", "dittli-kitten")
+CACHE = os.path.join(os.path.expanduser("~"), ".cache", "dittli-upstream")
 
-# kittenml 0.9.9 kittentts2_tiny/model.py
+# as in the upstream reference model.py
 END_TOKEN = 10
 GAP_SECONDS = 0.15
 SAMPLE_RATE = 24000
@@ -170,8 +170,8 @@ def main() -> None:
 
     voices = build_voices(lang, config, prefix, args.out)
     meta = {
-        "architecture": "kitten2",
-        "source": "KittenML/kitten-tts-2-pico (Apache-2.0)",
+        "architecture": "dittli2",
+        "source": "see NOTICE (Apache-2.0)",
         "language": lang,
         "sample_rate": SAMPLE_RATE,
         "vocab": json.loads(fetch(config.get("vocab", "vocab.json"))),

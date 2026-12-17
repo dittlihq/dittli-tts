@@ -18,7 +18,7 @@ Kitten TTS 2 Pico
   quantized to int4 by Dittli TTS), voice style tables (converted to
   float16), phoneme vocabulary, and, in @dittli/tts-en, its English BART
   grapheme-to-phoneme weights (float16) and CMU-derived lexicon. The
-  engine in crates/kitten-engine and @dittli/tts-core reimplements the
+  engine in crates/dittli-engine and @dittli/tts-core reimplements the
   model architecture of the kittenml Python package.
 
 misaki

@@ -1,9 +1,9 @@
 [package]
-name = "kitten-engine"
+name = "dittli-engine"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Inference engine for Kitten TTS 2 Pico, built to WebAssembly for @dittli/tts-core"
+description = "TTS inference engine, built to WebAssembly for @dittli/tts-core"
 publish = false
 
 [lib]
@@ -16,5 +16,5 @@ codegen-units = 1
 panic = "abort"
 
 [features]
-# WASM build calls the host's env.kitten_mark(name_ptr, name_len) at each stage, for profiling
+# WASM build calls the host's env.tts_mark(name_ptr, name_len) at each stage, for profiling
 profile = []

@@ -1,5 +1,5 @@
 //! cargo run --release --example bench -- WEIGHTS REF_FILE [OUT.f32]
-use kitten_engine::{Model, Rng, Weights};
+use dittli_engine::{Model, Rng, Weights};
 use std::time::Instant;
 
 fn main() {

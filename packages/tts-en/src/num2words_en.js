@@ -1,7 +1,7 @@
 /**
  * English number words, output-compatible with Python num2words 0.5
  * (`lang_EN`): `cardinal`, `ordinal`, `year`, and float cardinals.
- * misaki and kittenml's tts_norm call num2words; the training text went
+ * misaki and the upstream tts_norm call num2words; the training text went
  * through it, so wording ("and", commas, "oh-five") must match.
  */
 

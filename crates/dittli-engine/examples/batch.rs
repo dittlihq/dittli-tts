@@ -1,7 +1,7 @@
 //! cargo run --release --example batch -- WEIGHTS JOBS OUT_DIR
 //! JOBS: one job per line, `id<TAB>token ids<TAB>256 style floats`, space-separated numbers.
 //! Writes OUT_DIR/<id>.f32 (raw little-endian samples) with the source noise on (seed 1).
-use kitten_engine::{Model, Rng, Weights};
+use dittli_engine::{Model, Rng, Weights};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();

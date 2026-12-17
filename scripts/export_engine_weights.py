@@ -1,4 +1,4 @@
-"""Write the weight file of the Rust Pico engine from a Kitten TTS 2 Pico safetensors checkpoint.
+"""Write the Rust engine's weight file from the upstream safetensors checkpoint.
 
 Folds weight norm (w = g * v / |v|, norm over every dim but 0), drops modules synthesis never reads
 (ALBERT pooler) and keeps torch's tensor names. The output is a safetensors file, which the engine
@@ -9,7 +9,7 @@ blockwise int4 or int8 over the flattened tensor, with one f16 scale per block: 
 packed two per byte, low nibble first, offset by 8; or int8) and `<name>.s`. The metadata entry
 `<name>` = `q4:<block>:<d0>x<d1>...` gives the format and shape. The engine dequantizes at load.
 
-    uv run python scripts/export_kitten_engine.py kitten_tts_2_pico_en.safetensors en.weights --quant int4
+    uv run python scripts/export_engine_weights.py <upstream>_en.safetensors en.weights --quant int4
 """
 
 import argparse
@@ -117,7 +117,7 @@ def dequantize(q, scales, bits, block, shape):
 
 
 def export(weights, quant=None, block=32):
-    tensors, meta = {}, {"format": "kitten2-pico", "version": "1"}
+    tensors, meta = {}, {"format": "dittli2-int4", "version": "1"}
     for name, w in weights.items():
         if quant and w.ndim >= 2 and w.size >= MIN_QUANT:
             bits = 4 if quant == "int4" else 8

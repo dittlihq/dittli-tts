@@ -143,7 +143,7 @@ fn to_f32(dtype: &str, raw: &[u8]) -> Result<Vec<f32>, String> {
     })
 }
 
-/// Blockwise symmetric int4/int8 (see scripts/export_kitten_engine.py) back to f32.
+/// Blockwise symmetric int4/int8 (see scripts/export_engine_weights.py) back to f32.
 fn dequantize(spec: &str, q: &[u8], scales: &[f32]) -> Result<Tensor, String> {
     let bad = || format!("weights: quantization spec {spec}");
     let mut it = spec.split(':');

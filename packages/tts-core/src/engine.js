@@ -1,10 +1,10 @@
 /**
- * Per-language `Engine`: one language pack's metadata, voices and Pico
- * engine runner (./pico.js), and run-by-run synthesis.
+ * Per-language `Engine`: one language pack's metadata, voices and WebAssembly
+ * engine runner (./runner.js), and run-by-run synthesis.
  *
  * Per run the engine takes token ids, a 256-float style vector and the
  * speed, and returns the waveform and per-token frame durations; see
- * ./kitten.js for the token recipe and post-processing.
+ * ./model.js for the token recipe and post-processing.
  *
  * `DittliTTS` keeps a `Map<normalizedLang, Engine>` of loaded engines.
  */
@@ -15,13 +15,13 @@ import {
   float16ToFloat32,
   phonemesToTokens,
   postprocessRun,
-  validateKittenMetadata,
-} from "./kitten.js";
-import { KittenEngine } from "./pico.js";
+  validateMetadata,
+} from "./model.js";
+import { WasmEngine } from "./runner.js";
 
 // language-neutral warm-up text (unknown symbols are skipped)
 const PROBE_PHONEMES = "həlˈoʊ, ðɪs ɪz ɐ ʃˈɔɾt tˈɛst ʊf ðə spˈitʃ ˈɛnʤən.";
-const TILE_KEY = "dittli-tts:pico-tile:";
+const TILE_KEY = "dittli-tts:tile:";
 
 export class Engine {
   constructor({ pack, assetBase, engineBase, threads }) {
@@ -40,7 +40,7 @@ export class Engine {
     return this.runner !== null;
   }
 
-  /** Engine build in use, e.g. "kitten-mt-relaxed.wasm", with threads and isolation. */
+  /** Engine build in use, e.g. "dittli-mt-relaxed.wasm", with threads and isolation. */
   get runtime() {
     return this.runner.info;
   }
@@ -59,7 +59,7 @@ export class Engine {
       _fetchOk(metadataUrl, signal)
         .then((r) => r.json())
         .then((raw) => {
-          const m = validateKittenMetadata(raw, metadataUrl);
+          const m = validateMetadata(raw, metadataUrl);
           onProgress?.({ asset: "metadata", language, loaded: 1, total: 1 });
           return m;
         }),
@@ -77,7 +77,7 @@ export class Engine {
     }
     this.defaultVoice = meta.default_voice || meta.voices[0].key;
 
-    const runner = KittenEngine.create({ base: this.engineBase, weights, threads: this.threads });
+    const runner = WasmEngine.create({ base: this.engineBase, weights, threads: this.threads });
     try {
       await Promise.all([
         runner,

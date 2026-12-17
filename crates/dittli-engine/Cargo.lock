@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "kitten-engine"
+name = "dittli-engine"
 version = "0.1.0"

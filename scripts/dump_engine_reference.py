@@ -1,10 +1,10 @@
-"""Dump per-block reference tensors of Kitten TTS 2 Pico for the Rust engine's tests.
+"""Dump per-block reference tensors of the upstream model for the Rust engine's tests.
 
-Dev-time only: needs torch and the kittenml package (Apache-2.0), whose PyTorch definition of Pico
+Dev-time only: needs torch and the upstream Python package (see NOTICE), whose PyTorch definition of the model
 is the reference. Noise is zeroed (the harmonic source's random initial phase and the Gaussian noise)
 so the dumps are deterministic; the engine has the same switch.
 
-    python scripts/dump_kitten_reference.py kitten_tts_2_pico_en.safetensors config.json voices_en.npz OUT_DIR
+    python scripts/dump_engine_reference.py <upstream>_en.safetensors config.json voices_en.npz OUT_DIR
 """
 
 import json
@@ -16,7 +16,7 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, os.path.dirname(__file__))
-from export_kitten_engine import fold, read_safetensors, write_safetensors  # noqa: E402
+from export_engine_weights import fold, read_safetensors, write_safetensors  # noqa: E402
 
 torch.randn_like = lambda x, *a, **k: torch.zeros_like(x)
 _rand = torch.rand

@@ -1,6 +1,6 @@
-"""Cross-check Python and JS German G2P (Kitten phoneme set).
+"""Cross-check Python and JS German G2P (model phoneme set).
 
-Drift between src/dittli_tts/text/german_kitten.py and
+Drift between src/dittli_tts/text/german.py and
 packages/tts-de/src/g2p_de.js is the most common silent inference bug in
 this repo, so this runs on every `pytest` invocation (no opt-in marker).
 Words cover the rules; sentences also cover normalization and punctuation.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from dittli_tts.text import german_kitten as gk
+from dittli_tts.text import german as gk
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORDLIST = REPO_ROOT / "scripts" / "de_test_words.txt"

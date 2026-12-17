@@ -2,7 +2,7 @@
 
 The JS port (packages/tts-de/src/g2p_de.js) reads its word tables from this
 JSON so they cannot drift from the Python source of truth
-(src/dittli_tts/text/german_kitten.py, plus the shared abbreviation table).
+(src/dittli_tts/text/german.py, plus the shared abbreviation table).
 Re-run after every edit to those files.
 """
 
@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
 
-from dittli_tts.text import german_kitten as g  # noqa: E402
+from dittli_tts.text import german as g  # noqa: E402
 from dittli_tts.text.german_utils.abbreviations import _ABBREVIATIONS  # noqa: E402
 
 

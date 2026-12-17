@@ -6,7 +6,7 @@ import {
   phonemize,
 } from "../../packages/tts-de/src/g2p_de.js";
 
-describe("German G2P (Kitten)", () => {
+describe("German G2P", () => {
   it("phonemizes a sentence with punctuation", () => {
     expect(phonemize("Guten Morgen, wie geht es dir?")).toBe("ɡˈuːtən mˈɔɾɡən, viː ɡˈeːt ɛs diːɾ?");
   });

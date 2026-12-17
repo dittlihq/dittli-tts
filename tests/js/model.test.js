@@ -1,7 +1,6 @@
 /**
- * Kitten TTS 2 adapter: token recipe, post-processing parity with
- * kittenml's numpy code (fixture generated from kittenml 0.9.9
- * `_chunk`), fp16 voice decoding, and DittliTTS dispatch with a mocked engine.
+ * Model helpers: token recipe, post-processing parity with the
+ * upstream numpy code (fixture generated from the upstream `_chunk`), fp16 voice decoding, and DittliTTS dispatch with a mocked engine.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,11 +8,11 @@ import {
   float16ToFloat32,
   phonemesToTokens,
   postprocessRun,
-} from "../../packages/tts-core/src/kitten.js";
+} from "../../packages/tts-core/src/model.js";
 import { fake, freshCore, installFetch, packAssets, packRoutes, resetFake } from "./fake-engine.js";
-import cases from "./fixtures/kitten_postprocess.json" with { type: "json" };
+import cases from "./fixtures/postprocess.json" with { type: "json" };
 
-vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
+vi.mock("../../packages/tts-core/src/runner.js", () => import("./fake-engine.js"));
 
 describe("phonemesToTokens", () => {
   const vocab = { a: 43, b: 44, ",": 3, " ": 16 };
@@ -29,7 +28,7 @@ describe("phonemesToTokens", () => {
 });
 
 describe("postprocessRun", () => {
-  it.each(cases.map((c, i) => [i, c]))("matches kittenml _chunk (case %i)", (_i, c) => {
+  it.each(cases.map((c, i) => [i, c]))("matches the upstream _chunk (case %i)", (_i, c) => {
     const out = postprocessRun(
       Float32Array.from(c.wave),
       c.dur.map((d) => BigInt(d)),
@@ -50,7 +49,7 @@ describe("float16ToFloat32", () => {
   });
 });
 
-async function readyKitten(g2p, opts = {}) {
+async function readyPack(g2p, opts = {}) {
   resetFake();
   const { core, internal } = await freshCore();
   internal.registerLanguagePack({ language: "kx", g2p, assets: packAssets("kx") });
@@ -62,9 +61,9 @@ async function readyKitten(g2p, opts = {}) {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("DittliTTS with a kitten2 pack", () => {
+describe("DittliTTS with a language pack", () => {
   it("feeds tokens, the style row for the token count, and speed", async () => {
-    const tts = await readyKitten(() => ({ chunks: ["ab"] }));
+    const tts = await readyPack(() => ({ chunks: ["ab"] }));
     const out = await tts.synthesize("x", { speed: 1.25 });
     expect(out.sampleRate).toBe(24000);
     const call = fake.runs[0];
@@ -75,7 +74,7 @@ describe("DittliTTS with a kitten2 pack", () => {
     expect(call.seed).toBeGreaterThan(0);
     expect(String(fake.created.at(-1).base)).toBe("/tts/engine/");
     expect(tts.runtime()).toEqual({
-      build: "kitten.wasm",
+      build: "dittli.wasm",
       threads: 1,
       relaxed: false,
       isolated: false,
@@ -83,13 +82,13 @@ describe("DittliTTS with a kitten2 pack", () => {
   });
 
   it("clamps the style row to the last one and selects voices by name", async () => {
-    const tts = await readyKitten(() => ({ chunks: ["abababab"] }));
+    const tts = await readyPack(() => ({ chunks: ["abababab"] }));
     await tts.synthesize("x", { speaker: "BOB" });
     expect(fake.runs[0].style).toEqual([205, 205, 205, 205]);
   });
 
   it("joins runs with gap_seconds of silence", async () => {
-    const tts = await readyKitten(() => ({ chunks: ["a", "b"] }));
+    const tts = await readyPack(() => ({ chunks: ["a", "b"] }));
     const out = await tts.synthesize("x");
     // Each run: 4 tokens * 100 samples, spf 50, last frame trimmed by
     // (2 - 1) * 50; the second run also loses its lead frame.
@@ -99,7 +98,7 @@ describe("DittliTTS with a kitten2 pack", () => {
   });
 
   it("streams the same runs and gaps that synthesize joins", async () => {
-    const tts = await readyKitten(() => ({ chunks: ["a", "bb"] }));
+    const tts = await readyPack(() => ({ chunks: ["a", "bb"] }));
     const whole = await tts.synthesize("x");
     const runs = [];
     for await (const r of tts.stream("x")) runs.push(r);
@@ -120,13 +119,13 @@ describe("DittliTTS with a kitten2 pack", () => {
   });
 
   it("rejects an unknown voice", async () => {
-    const tts = await readyKitten(() => ({ chunks: ["a"] }));
+    const tts = await readyPack(() => ({ chunks: ["a"] }));
     await expect(tts.synthesize("x", { speaker: "zed" })).rejects.toThrow(/Unknown voice/);
   });
 
   it("applies the custom lexicon before G2P, per call over per instance", async () => {
     const seen = [];
-    const tts = await readyKitten((text) => {
+    const tts = await readyPack((text) => {
       seen.push(text);
       return { chunks: ["a"] };
     });
@@ -140,15 +139,15 @@ describe("DittliTTS with a kitten2 pack", () => {
 
   it("tunes the engine once per build and reuses the cached tile", async () => {
     localStorage.clear();
-    await readyKitten(() => ({ chunks: ["a"] }), { skipWarmup: false });
-    expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBe("2");
+    await readyPack(() => ({ chunks: ["a"] }), { skipWarmup: false });
+    expect(localStorage.getItem("dittli-tts:tile:dittli.wasm")).toBe("2");
     expect(fake.runs).toHaveLength(0);
-    await readyKitten(() => ({ chunks: ["a"] }), { skipWarmup: false });
+    await readyPack(() => ({ chunks: ["a"] }), { skipWarmup: false });
     expect(fake.runs).toHaveLength(1);
   });
 
   it("lists voices", async () => {
-    const tts = await readyKitten(() => ({ chunks: ["a"] }));
+    const tts = await readyPack(() => ({ chunks: ["a"] }));
     expect(tts.voices().map((v) => v.name)).toEqual(["Ann", "Bob"]);
   });
 });

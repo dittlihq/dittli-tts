@@ -10,7 +10,7 @@
 
 ---
 
-Speech synthesis computed in the browser: Kitten TTS 2 Pico (KittenML, Apache-2.0) on a
+Speech synthesis computed in the browser: a small Apache-2.0 TTS model (see [License](#license)) on a
 dependency-free Rust/WebAssembly engine, 4.3 MB of int4 weights per language, 24 kHz, CPU only.
 
 Version 2 replaces the TinyTTS-derived VITS model, its Python training stack and the
@@ -135,50 +135,50 @@ dash becomes a short pause, like brackets.
 
 ```
 crates/
-  kitten-engine/        Rust engine for Kitten TTS 2 Pico -> packages/tts-core/engine/
+  dittli-engine/        Rust inference engine -> packages/tts-core/engine/
 packages/               npm workspace — three published packages
-  tts-core/             @dittli/tts-core   runtime: Pico engine (wasm + worker), playback
-  tts-en/               @dittli/tts-en     English: Kitten TTS 2 Pico + JS G2P
-  tts-de/               @dittli/tts-de     German: Kitten TTS 2 Pico + JS G2P
+  tts-core/             @dittli/tts-core   runtime: engine (wasm + worker), playback
+  tts-en/               @dittli/tts-en     English: model + JS G2P
+  tts-de/               @dittli/tts-de     German: model + JS G2P
 src/dittli_tts/text/    German G2P in Python, source of truth for packages/tts-de
 scripts/
-  build_kitten_pack.py  builds a language pack's assets from Kitten TTS 2 Pico
-  export_kitten_engine.py  int4 engine weights from the upstream safetensors
-  dump_kitten_reference.py reference tensors for the engine's Rust test
+  build_pack.py  builds a language pack's assets from the upstream model
+  export_engine_weights.py  int4 engine weights from the upstream safetensors
+  dump_engine_reference.py reference tensors for the engine's Rust test
   gen_de_rules.py       regenerates German G2P rules JSON from the Python source
   test-publish.sh       packs, installs and runs the tarballs in a scratch project
 examples/browser-vite/  minimal Vite app with the COOP/COEP headers
 tests/                  vitest (tests/js), pytest (unit + G2P parity)
-docs/                   plan and history notes
+docs/                   project history
 ```
 
 ---
 
 ## Building the assets
 
-The npm packs run Kitten TTS 2 Pico (Apache-2.0). Their assets (int4
+The npm packs run an Apache-2.0 model (see [License](#license)). Their assets (int4
 engine weights, fp16 voice tables, metadata) are built from the upstream
 release:
 
 ```bash
-uv run python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
-uv run python scripts/build_kitten_pack.py de packages/tts-de/assets
+uv run python scripts/build_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
+uv run python scripts/build_pack.py de packages/tts-de/assets
 ```
 
-The engine (`crates/kitten-engine`) is committed as four WebAssembly builds
+The engine (`crates/dittli-engine`) is committed as four WebAssembly builds
 in `packages/tts-core/engine/` (single-thread, relaxed SIMD, threaded, both).
 After changing the Rust code, rebuild them and run the reference test:
 
 ```bash
 rustup target add wasm32-unknown-unknown && rustup component add rust-src
 npm run engine:build
-npm run engine:test   # set KITTEN_WEIGHTS / KITTEN_REF_DIR for the reference comparison
+npm run engine:test   # set ENGINE_WEIGHTS / ENGINE_REF_DIR for the reference comparison
 ```
 
 The German G2P tables are generated from the Python source of truth:
 
 ```
-src/dittli_tts/text/german_kitten.py
+src/dittli_tts/text/german.py
          │
          ▼  npm run g2p:gen
          │  (python scripts/gen_de_rules.py)

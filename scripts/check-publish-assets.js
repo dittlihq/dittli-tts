@@ -10,14 +10,14 @@ const MANIFEST = {
     "src/internal.d.ts",
     "src/audio.js",
     "src/engine.js",
-    "src/kitten.js",
+    "src/model.js",
     "src/lexicon.js",
-    "src/pico.js",
+    "src/runner.js",
     "engine/worker.js",
-    "engine/kitten.wasm",
-    "engine/kitten-relaxed.wasm",
-    "engine/kitten-mt.wasm",
-    "engine/kitten-mt-relaxed.wasm",
+    "engine/dittli.wasm",
+    "engine/dittli-relaxed.wasm",
+    "engine/dittli-mt.wasm",
+    "engine/dittli-mt-relaxed.wasm",
     "engine/core.js",
   ],
   "tts-en": [
@@ -67,14 +67,14 @@ if (missing.length) {
   for (const m of missing) console.error(`  - ${m}`);
   console.error(
     `\nIf a model or voice file is missing, rebuild the pack:\n` +
-      `  python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data\n` +
-      `  python scripts/build_kitten_pack.py de packages/tts-de/assets\n` +
+      `  python scripts/build_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data\n` +
+      `  python scripts/build_pack.py de packages/tts-de/assets\n` +
       `\nIf an engine file is missing in tts-core, run: npm run engine:build`,
   );
   process.exit(1);
 }
 
-// Apache-2.0 (ours, KittenML's, misaki's) and CMUdict's terms travel with each package.
+// Apache-2.0 (ours and the upstream projects') and CMUdict's terms travel with each package.
 for (const f of ["LICENSE", "NOTICE"]) {
   const root = fs.readFileSync(path.resolve(__dirname, "..", f), "utf8");
   const own = path.join(pkgRoot, f);

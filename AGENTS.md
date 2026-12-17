@@ -8,8 +8,8 @@ Codex, etc.) working in this repo. Human contributors: see
 
 DittliTTS ships browser text-to-speech as three npm packages
 (`packages/tts-core`, `packages/tts-en`, `packages/tts-de`, published as
-`@dittli/tts-core`, `@dittli/tts-en`, `@dittli/tts-de`): Kitten TTS 2 Pico
-(KittenML, Apache-2.0) on our Rust/WebAssembly engine (`crates/kitten-engine`,
+`@dittli/tts-core`, `@dittli/tts-en`, `@dittli/tts-de`): a small
+Apache-2.0 TTS model (credited in NOTICE) on our Rust/WebAssembly engine (`crates/dittli-engine`,
 built into `packages/tts-core/engine/`). Two languages: English and German.
 
 The Python side is dev tooling only (not published): the German G2P source
@@ -25,17 +25,24 @@ VITS model, its training stack and the onnxruntime-web path were removed in
 ├── package.json, package-lock.json  # Node config + canonical command runner
 ├── biome.json
 │
-├── crates/kitten-engine/            # Rust engine; `npm run engine:build` -> tts-core/engine/
+├── crates/dittli-engine/            # Rust engine; `npm run engine:build` -> tts-core/engine/
 ├── packages/                        # npm workspace
 │   ├── tts-core/                    # @dittli/tts-core — engine + runtime
-│   ├── tts-en/                      # @dittli/tts-en  — English: Kitten TTS 2 Pico + JS G2P
-│   └── tts-de/                      # @dittli/tts-de  — German: Kitten TTS 2 Pico + JS G2P
-├── src/dittli_tts/text/             # german_kitten.py (source of truth) + normalization
+│   ├── tts-en/                      # @dittli/tts-en  — English: model + JS G2P
+│   └── tts-de/                      # @dittli/tts-de  — German: model + JS G2P
+├── src/dittli_tts/text/             # german.py (source of truth) + normalization
 ├── scripts/                         # pack/engine builds, G2P codegen, publish check
 ├── examples/browser-vite/
 ├── tests/                           # See tests/README.md
-└── docs/                            # Plan and history notes
+└── docs/                            # Project history
 ```
+
+## Naming
+
+The upstream model's and its maker's names appear only in `NOTICE`, the
+README's license section, and where a dev script must name the upstream
+download or Python package. Not in identifiers, file names, package
+metadata, comments or docs.
 
 ## Build / dev tooling
 
@@ -71,7 +78,7 @@ invent fixtures or commit large binaries to make a test pass.
    tronghieuit`; `NOTICE` and the README's "Original TinyTTS …" lines
    are required by the upstream Apache-2.0 fork. Renaming is fine
    anywhere else.
-2. **Python ↔ JS G2P parity.** `src/dittli_tts/text/german_kitten.py`
+2. **Python ↔ JS G2P parity.** `src/dittli_tts/text/german.py`
    is the source of truth for the German npm pack;
    `packages/tts-de/src/g2p_de.js` mirrors it. Drift is the most common
    silent inference bug in this repo, so

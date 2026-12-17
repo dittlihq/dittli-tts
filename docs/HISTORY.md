@@ -13,6 +13,7 @@ Newest first.
 
 | Date | Step | Outcome |
 |------|------|---------|
+| 2026-12-17 | **v2.0.0** — new model, own WebAssembly engine | VITS stack removed; 4 voices per language; engine 156 KB |
 | 2026-06-01 | ORT jsep import fix + docs reorg | Runtime fetch 25 MB → 12.4 MB via one-line import; FP16 kept |
 | 2026-05-27 | rten runtime spike (branch only) | rten ≈1.6 MB but lost FP16, slower, brittle — kept as a spike, not merged |
 | 2026-05-19 | **v0.5.0** — clean-break browser API | `DittliTTS` class + `assetBase`; JSEP intent dropped; 58/58 vitest |
@@ -21,6 +22,47 @@ Newest first.
 | 2026-04-29 | German training run (Thorsten Voice) | Trained, exported, browser-verified German model |
 | 2026-04-28 | German implementation (Phases 1–5) | Symbols, G2P parity, training infra, ONNX export |
 | 2026-04 | Rename + restructure (TinyTTS → Dittli) | `src/` layout, uv, linting, pytest suite |
+
+---
+
+## 2026-12-17 — v2.0.0: new model on our own engine
+
+**Why.** The VITS model was small but robotic, and onnxruntime-web cost
+12.4 MB of WebAssembly and about 2 s of cold start. 2.0.0 ships a small
+Apache-2.0 model (credited in NOTICE), about 7 M parameters per language,
+24 kHz, 4 voices each, on a Rust/WebAssembly engine written for it
+(`crates/dittli-engine`).
+
+**G2P without espeak.** The model's German was trained on espeak-ng output
+(GPL), which cannot ship. `src/dittli_tts/text/german.py` writes the same
+phoneme set by rule (vowel length, stress, schwa, r variants, prefix /
+compound / suffix splitting, a hand-written lexicon); `g2p_de.js` mirrors
+it. espeak was used only at development time as the measuring reference.
+Whisper-small WER on 100 held-out German sentences: espeak phonemes
+4.18 %, the rules 4.18 % (Anna) and 3.91 % (Lukas); run-to-run noise is
+about 0.5 points. English is a JS port of the upstream front end (text
+normalisation, misaki lexicon, CMUdict, BART fallback); 0.33 % of words
+differ from the Python reference, all from the rule POS tagger.
+
+**Engine.** Weights are blockwise symmetric int4 (block 32, f16 scales),
+4.3 MB per language, dequantized at load; int4 costs nothing measurable
+(German WER f32 4.74 %, int4 4.46 %; English 1.66 % / 1.45 %). One thread,
+same machine, against onnxruntime-web:
+
+| | engine | onnxruntime-web 1.26 int4 |
+|---|---|---|
+| module size | 156 KB | 12.4 MB |
+| cold start (instantiate + load) | 57-69 ms | 1.85-1.95 s |
+| 4.5 s of audio, median | 797 ms | 1054 ms |
+
+Four builds: single-thread, relaxed SIMD, threaded (needs COOP/COEP), both;
+tts-core picks one and falls back to one thread when threads fail.
+Convolution tiles are timed once per device and cached.
+
+**Removed.** The TinyTTS-derived VITS model, its Python training and
+inference stack, checkpoints and the onnxruntime-web path. The detailed
+plan and measurement log (`docs/2026-12-17_PLAN_*.md`) is in the git
+history.
 
 ---
 

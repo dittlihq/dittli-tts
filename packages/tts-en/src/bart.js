@@ -1,8 +1,8 @@
 /**
  * Greedy decoding for the character-level BART English G2P
- * (PeterReid/graphemes_to_phonemes_en_us, Apache-2.0, as shipped in
- * KittenML/kitten-tts-2-pico/g2p). Plain JS: the model is ~0.75 M
- * params, one encoder and one decoder layer, so a second ORT session is
+ * (PeterReid/graphemes_to_phonemes_en_us, Apache-2.0, as shipped with
+ * the upstream model, see NOTICE). Plain JS: the model is ~0.75 M
+ * params, one encoder and one decoder layer, so a second runtime is
  * not worth its startup cost.
  *
  * Matches HF `BartForConditionalGeneration.generate(num_beams=1,

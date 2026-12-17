@@ -1,6 +1,6 @@
 /**
- * English text normalisation, a port of kittenml 0.9.9
- * `kittentts2_tiny/frontend/tts_norm.py` (the expansion the training
+ * English text normalisation, a port of the upstream front end's
+ * `tts_norm.py` (see NOTICE) (the expansion the training
  * transcripts went through before misaki). Rule order and wording match
  * the Python source; see it for the reason behind each rule.
  */

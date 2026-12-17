@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from dittli_tts.text import german_kitten as gk
+from dittli_tts.text import german as gk
 from dittli_tts.text.initialisms import DE_LETTER_NAMES, expand_initialisms
 
 _VOWELS = set("aeiouyɑɛɔœøʏʊɪəɐɜWIY")

@@ -1,6 +1,6 @@
 /**
- * English pack for @dittli/tts-core: Kitten TTS 2 Pico (KittenML,
- * Apache-2.0), 4 voices, 24 kHz.
+ * English pack for @dittli/tts-core: model (Apache-2.0, see NOTICE),
+ * 4 voices, 24 kHz.
  *
  *   import { DittliTTS } from "@dittli/tts-core";
  *   import "@dittli/tts-en";
@@ -11,7 +11,7 @@
  */
 
 import { float16ToFloat32, registerLanguagePack } from "@dittli/tts-core/internal";
-import { BartG2P, KittenEnglishG2P } from "./g2p_en.js";
+import { BartG2P, EnglishG2P } from "./g2p_en.js";
 
 const PREFIX = "en/";
 
@@ -49,7 +49,7 @@ export function graphemeToPhonemeEN(text, opts = {}) {
   if (!_lexicon) throw new Error("@dittli/tts-en: G2P used before prepare()");
   if (!_g2p || _g2pVocab !== opts.vocab) {
     if (!opts.vocab) throw new Error("@dittli/tts-en: opts.vocab is required");
-    _g2p = new KittenEnglishG2P(_lexicon, _bart, opts.vocab);
+    _g2p = new EnglishG2P(_lexicon, _bart, opts.vocab);
     _g2pVocab = opts.vocab;
   }
   return { chunks: _g2p.chunks(text) };

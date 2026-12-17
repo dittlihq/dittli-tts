@@ -1,6 +1,6 @@
 {
- "architecture": "kitten2",
- "source": "KittenML/kitten-tts-2-pico (Apache-2.0)",
+ "architecture": "dittli2",
+ "source": "see NOTICE (Apache-2.0)",
  "language": "en",
  "sample_rate": 24000,
  "vocab": {

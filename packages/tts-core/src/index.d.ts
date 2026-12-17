@@ -53,7 +53,7 @@ export interface SpeakOptions {
 }
 
 export interface RuntimeInfo {
-  /** Engine build in use, e.g. "kitten-mt-relaxed.wasm". */
+  /** Engine build in use, e.g. "dittli-mt-relaxed.wasm". */
   build: string;
   threads: number;
   /** Fused multiply-add (relaxed SIMD) in use. */
@@ -84,14 +84,14 @@ export interface AudioRun extends DecodedAudio {
   ms: number;
 }
 
-export interface KittenVoiceEntry extends VoiceInfo {
+export interface VoiceEntry extends VoiceInfo {
   /** Relative path under `assetBase`: style table, [style_rows, style_dim] row-major. */
   file: string;
   dtype: "float16" | "float32";
 }
 
-export interface KittenModelMetadata {
-  architecture: "kitten2";
+export interface ModelMetadata {
+  architecture: "dittli2";
   language: string;
   sample_rate: number;
   vocab: Record<string, number>;
@@ -100,11 +100,11 @@ export interface KittenModelMetadata {
   style_dim: number;
   style_rows: number;
   default_voice?: string;
-  voices: KittenVoiceEntry[];
+  voices: VoiceEntry[];
 }
 
 /** Phoneme strings, one model run each. */
-export interface KittenG2PResult {
+export interface G2PResult {
   chunks: string[];
 }
 
@@ -117,7 +117,7 @@ export interface G2PPrepareOptions {
 export type G2PFunction = ((
   text: string,
   opts?: { vocab?: Record<string, number> },
-) => KittenG2PResult) & {
+) => G2PResult) & {
   /** Loader for assets that should be fetched on first use. */
   prepare?: (opts: G2PPrepareOptions) => Promise<void>;
 };

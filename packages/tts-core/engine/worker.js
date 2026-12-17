@@ -19,7 +19,7 @@ async function startHelper({ module, memory, stackTop, tls }) {
   x.__stack_pointer.value = stackTop;
   x.__wasm_init_tls(tls);
   postMessage({ type: "helper-ready" });
-  x.kitten_worker(); // never returns
+  x.tts_worker(); // never returns
 }
 
 async function startLead({ module, weights, threads, url }) {
@@ -34,8 +34,8 @@ async function startLead({ module, weights, threads, url }) {
     const tlsAlign = e.__tls_align.value;
     const starts = [];
     for (let i = 1; i < threads; i++) {
-      const stack = e.kitten_alloc(STACK);
-      const tls = alignUp(e.kitten_alloc(tlsSize + tlsAlign), tlsAlign);
+      const stack = e.tts_alloc(STACK);
+      const tls = alignUp(e.tts_alloc(tlsSize + tlsAlign), tlsAlign);
       const h = new Worker(url, { type: "module" });
       starts.push(
         new Promise((res, rej) => {
@@ -48,7 +48,7 @@ async function startLead({ module, weights, threads, url }) {
     await Promise.all(starts);
     // helpers count themselves on entry to the pool
     const t0 = performance.now();
-    while (e.kitten_threads() < threads && performance.now() - t0 < 2000) {
+    while (e.tts_threads() < threads && performance.now() - t0 < 2000) {
       await new Promise((r) => setTimeout(r, 1));
     }
   }

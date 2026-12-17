@@ -696,10 +696,6 @@
     ]
   },
   {
-    "text": "Hello there, this is Kitten TTS 2 Pico.",
-    "chunks": ["həlˈO ðˈɛɹ, ðɪs ɪz kˈɪtn tˌitˌiˈɛs tˈu pˈikO."]
-  },
-  {
     "text": "Welcome to the demonstration of our new text to speech system.",
     "chunks": ["wˈɛlkəm tə ðə dˌɛmənstɹˈAʃən ʌv ˌWəɹ nˈu tˈɛkst tə spˈiʧ sˈɪstəm."]
   },

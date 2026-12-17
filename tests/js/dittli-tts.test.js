@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fake, freshCore, installFetch, packAssets, packRoutes, resetFake } from "./fake-engine.js";
 
-vi.mock("../../packages/tts-core/src/pico.js", () => import("./fake-engine.js"));
+vi.mock("../../packages/tts-core/src/runner.js", () => import("./fake-engine.js"));
 
 const makeRoutes = (lang = "xx") => packRoutes(lang);
 
@@ -65,7 +65,7 @@ describe("DittliTTS.init", () => {
 
     expect(pack.g2p.prepare).toHaveBeenCalledTimes(1);
     // No cached tile: the warmup tunes the engine instead of synthesising.
-    expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBe("2");
+    expect(localStorage.getItem("dittli-tts:tile:dittli.wasm")).toBe("2");
   });
 
   it("skips warmup when skipWarmup is true", async () => {
@@ -86,7 +86,7 @@ describe("DittliTTS.init", () => {
     });
     await tts.init();
     expect(g2p).not.toHaveBeenCalled();
-    expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBeNull();
+    expect(localStorage.getItem("dittli-tts:tile:dittli.wasm")).toBeNull();
   });
 
   it("is idempotent on success", async () => {
@@ -167,8 +167,8 @@ describe("DittliTTS.loadLanguage", () => {
     await tts.init();
     await tts.loadLanguage("yy");
 
-    expect(tts.runtime("xx").build).toBe("kitten.wasm");
-    expect(tts.runtime("yy").build).toBe("kitten.wasm");
+    expect(tts.runtime("xx").build).toBe("dittli.wasm");
+    expect(tts.runtime("yy").build).toBe("dittli.wasm");
   });
 
   it("throws when no pack is registered for the language", async () => {
@@ -261,6 +261,6 @@ describe("DittliTTS.preloadWhenIdle", () => {
       skipWarmup: true,
     });
     expect(tts).toBeInstanceOf(core.DittliTTS);
-    expect(tts.runtime().build).toBe("kitten.wasm");
+    expect(tts.runtime().build).toBe("dittli.wasm");
   });
 });

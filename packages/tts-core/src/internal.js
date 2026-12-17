@@ -77,4 +77,4 @@ export function _abortError(signal) {
   return err;
 }
 
-export { float16ToFloat32 } from "./kitten.js";
+export { float16ToFloat32 } from "./model.js";

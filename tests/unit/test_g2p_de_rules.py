@@ -1,4 +1,4 @@
-"""Rule behaviour of the Kitten German G2P (dittli_tts.text.german_kitten)."""
+"""Rule behaviour of the German G2P (dittli_tts.text.german)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dittli_tts.text import german_kitten as gk
+from dittli_tts.text import german as gk
 
 
 @pytest.mark.parametrize(
@@ -44,7 +44,7 @@ def test_normalization_symbols() -> None:
     assert ps == "ʦvˈœlf kˈɔmɑː fˈʏnf pɾoːʦˈɛnt ʊnt ˈIn tˈWzənt ʦvˈI hˈʊndɜt nˈɔøn ʊntnˈɔønʦɪç ˈɔøroː"
 
 
-def test_output_is_in_kitten_vocab() -> None:
+def test_output_is_in_model_vocab() -> None:
     meta = Path(__file__).resolve().parents[2] / "packages" / "tts-de" / "assets" / "de" / "metadata.json"
     if not meta.exists():
         pytest.skip(f"missing {meta}")
