@@ -36,7 +36,7 @@ Two languages: English (original) and German (Thorsten Voice fine-tune).
 │
 ├── packages/                        # npm workspace
 │   ├── tts-core/                    # @dittli/tts-core — engine + CLI
-│   ├── tts-en/                      # @dittli/tts-en  — English G2P + metadata
+│   ├── tts-en/                      # @dittli/tts-en  — English: Kitten TTS 2 Pico + JS G2P
 │   └── tts-de/                      # @dittli/tts-de  — German G2P + metadata
 │
 ├── tools/                           # Python dev tools (app.py, benchmarks)

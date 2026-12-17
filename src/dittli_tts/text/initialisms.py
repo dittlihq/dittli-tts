@@ -18,9 +18,9 @@ are also spelled out ("en-ay-es-ay"). Spelling out is the safer default — it i
 intelligible, where the current behaviour is silent/garbled — and the vast
 majority of all-uppercase tokens users type are true initialisms.
 
-This module is the single source of truth for the letter tables; the JS packages
-(`@dittli/tts-en`, `@dittli/tts-de`) carry hand-ported copies kept in sync via
-the parity tests.
+This module is the single source of truth for the letter tables; the German JS
+package (`@dittli/tts-de`) carries a hand-ported copy kept in sync via the parity
+tests. `@dittli/tts-en` runs Kitten TTS 2 Pico with misaki's lexicon rules instead.
 """
 
 from __future__ import annotations

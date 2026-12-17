@@ -1,5 +1,5 @@
 /**
- * @dittli/tts-kitten-en G2P parity against kittenml 0.9.9's English front
+ * @dittli/tts-en G2P parity against kittenml 0.9.9's English front
  * end (tts_norm -> misaki + spaCy -> CMUdict -> BART), the pipeline the
  * Pico training text went through. Fixtures were generated in a dev-only
  * Python env with espeak blocked; see docs/2026-12-17_PLAN_KITTEN_PICO.md.
@@ -12,13 +12,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { float16ToFloat32 } from "../../packages/tts-core/src/kitten.js";
-import { BartG2P, KittenEnglishG2P } from "../../packages/tts-kitten-en/src/g2p_kitten_en.js";
-import { normalize } from "../../packages/tts-kitten-en/src/norm_en.js";
-import { cardinal, ordinal, year } from "../../packages/tts-kitten-en/src/num2words_en.js";
+import { BartG2P, KittenEnglishG2P } from "../../packages/tts-en/src/g2p_en.js";
+import { normalize } from "../../packages/tts-en/src/norm_en.js";
+import { cardinal, ordinal, year } from "../../packages/tts-en/src/num2words_en.js";
 import normRef from "./fixtures/kitten_en_norm_reference.json" with { type: "json" };
 import reference from "./fixtures/kitten_en_reference.json" with { type: "json" };
 
-const ASSETS = path.resolve(__dirname, "../../packages/tts-kitten-en/assets/kitten-en");
+const ASSETS = path.resolve(__dirname, "../../packages/tts-en/assets/en");
 
 function loadG2P() {
   const read = (f) => fs.readFileSync(path.join(ASSETS, f));

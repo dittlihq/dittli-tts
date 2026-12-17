@@ -1,235 +1,174 @@
 /**
- * English grapheme-to-phoneme.
- * Mirrors dittli_tts/text/english.py: CMU dictionary lookup with a neural G2P
- * fallback (g2p_predict.js) for OOV words.
- *
- * Assets (CMU dict ~5 MB, neural G2P weights ~4 MB) are fetched lazily on
- * first use via `graphemeToPhonemeEN.prepare({ assetBase, signal, onProgress })`.
- * Core calls `prepare()` from inside `Engine.load()` with the consumer's
- * `assetBase` — never at module load.
+ * English front end for Kitten TTS 2, a port of kittenml 0.9.9
+ * `kittentts2_tiny/frontend` (`english.py`, `phonemize_v1.py`,
+ * `__init__.py`): tts_norm -> misaki lexicon -> CMUdict -> BART ->
+ * FOLD -> the model vocab, cut into runs of at most MAX_PHON phonemes.
+ * No espeak anywhere, as in kittenml's English path.
  */
 
-import { predict as _g2pPredict, prepare as _prepareG2pPredict } from "./g2p_predict.js";
+import { BartG2P } from "./bart.js";
+import { MisakiG2P } from "./misaki_en.js";
+import { normalize } from "./norm_en.js";
 
-// Initialism expansion — mirrors dittli_tts/text/initialisms.py (EN table).
-// Runs of >=2 uppercase letters are spelled out as letter-name words so the
-// word-level G2P pronounces "FBI" as "ef bee eye" instead of garbling "fbi".
-const _EN_LETTER_NAMES = {
-  A: "ay",
-  B: "bee",
-  C: "see",
-  D: "dee",
-  E: "ee",
-  F: "ef",
-  G: "jee",
-  H: "aitch",
-  I: "eye",
-  J: "jay",
-  K: "kay",
-  L: "el",
-  M: "em",
-  N: "en",
-  O: "oh",
-  P: "pee",
-  Q: "cue",
-  R: "ar",
-  S: "ess",
-  T: "tee",
-  U: "you",
-  V: "vee",
-  W: "double you",
-  X: "ex",
-  Y: "why",
-  Z: "zee",
+export const MAX_PHON = 350;
+const SENT_MULTI = /(?<=[.!?…।])\s+|(?<=[。！？])/u;
+const DIGITS = "zero one two three four five six seven eight nine".split(" ");
+const TRANSLIT = {
+  ø: "o",
+  Ø: "O",
+  ß: "ss",
+  æ: "ae",
+  Æ: "AE",
+  œ: "oe",
+  Œ: "OE",
+  ł: "l",
+  Ł: "L",
+  đ: "d",
+  Đ: "D",
+  "’": "'",
 };
+// phonemize_v1.FOLD
+const FOLD = [
+  ["\u032a", ""],
+  ["\u0329", ""],
+  ["\u030d", ""],
+  ["\u032f", ""],
+  ["\u026d", "l"],
+  ["\u026b", "l"],
+  ["\u0275", "\u00f8"],
+  ["\u03b5", "\u025b"],
+  ["\u0005", ""],
+  ["\u0006", ""],
+  ["\u0007", ""],
+  ["\u0008", ""],
+  ["{", ""],
+  ["}", ""],
+  ["[", ""],
+  ["]", ""],
+  ["\u00bf", ""],
+  ["\u00a1", ""],
+  ["\u202f", " "],
+];
 
-function expandInitialisms(text) {
-  return text.replace(/[A-Z]{2,}/g, (run) => {
-    const spelled = Array.from(run, (ch) => _EN_LETTER_NAMES[ch] ?? ch).join(" ");
-    return ` ${spelled} `;
-  });
-}
-
-let _cmu = null;
-let _cmuPromise = null;
-
-async function _loadCMU({ assetBase, signal, onProgress }) {
-  const url = `${assetBase}en/cmudict.json`;
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) {
-    throw new Error(`Failed to fetch cmudict.json (${res.status}) from ${url}`);
+/** CMUdict, then the BART, for words misaki's lexicon cannot say. */
+export class Fallback {
+  constructor(cmu, bart) {
+    this.cmu = cmu;
+    this.bart = bart;
   }
-  const data = await res.json();
-  if (onProgress) {
-    onProgress({ asset: "cmudict", language: "en", loaded: 1, total: 1 });
-  }
-  return data;
-}
 
-function _getCMU() {
-  return _cmu || {};
-}
-
-function _parsePhone(phn) {
-  const m = phn.match(/(\d)$/);
-  if (m) return [phn.slice(0, -1).toLowerCase(), parseInt(m[1], 10) + 1];
-  return [phn.toLowerCase(), 0];
-}
-
-function _parseSyllables(syllables) {
-  const phones = [];
-  const tones = [];
-  for (const syl of syllables) {
-    for (const phn of syl) {
-      const [ph, tone] = _parsePhone(phn);
-      phones.push(ph);
-      tones.push(tone);
+  _cmu(word) {
+    const w = word.toLowerCase();
+    if (Object.hasOwn(this.cmu, w)) return this.cmu[w];
+    if (w.endsWith("'s") && Object.hasOwn(this.cmu, w.slice(0, -2))) {
+      const stem = this.cmu[w.slice(0, -2)];
+      const last = stem.at(-1);
+      return stem + ("ptkfθ".includes(last) ? "s" : "szʃʒʧʤ".includes(last) ? "ᵻz" : "z");
     }
+    return null;
   }
-  return [phones, tones];
-}
 
-function _mapPhoneme(ph, symbolSet) {
-  const rep = {
-    "：": ",",
-    "；": ",",
-    "，": ",",
-    "。": ".",
-    "！": "!",
-    "？": "?",
-    "\n": ".",
-    "\xB7": ",",
-    "、": ",",
-    "...": "…",
-    v: "V",
-  };
-  if (rep[ph] !== undefined) ph = rep[ph];
-  if (symbolSet && !symbolSet.has(ph)) return "UNK";
-  return ph;
-}
-
-export function graphemeToPhonemeEN(text, opts = {}) {
-  const { symbolSet = null, padStartEnd = true } = opts;
-  text = expandInitialisms(text).toLowerCase().trim();
-  const words = text.split(/\s+/).filter((w) => w.length > 0);
-  const allPhones = [];
-  const allTones = [];
-  const word2ph = [];
-
-  for (const word of words) {
-    const lead = (word.match(/^[^a-z0-9]*/) || [""])[0];
-    const trail = (word.match(/[^a-z0-9']*$/) || [""])[0];
-    const core = word.slice(lead.length, word.length - trail.length);
-
-    for (const ch of lead) {
-      allPhones.push(_mapPhoneme(ch, symbolSet));
-      allTones.push(0);
-      word2ph.push(1);
+  _word(word) {
+    const ps = this._cmu(word);
+    if (ps === null && word.includes("-")) {
+      return word
+        .split("-")
+        .filter((p) => p)
+        .map((p) => this._word(p))
+        .join(" ");
     }
+    return ps || this.bart.predict(word);
+  }
 
-    if (core.length > 0) {
-      let resolved = false;
-
-      if (core.includes("'")) {
-        const parts = core.split("'");
-        const partPhones = [];
-        const partTones = [];
-        let allFound = true;
-        for (let pi = 0; pi < parts.length; pi++) {
-          const part = parts[pi];
-          if (pi > 0) {
-            partPhones.push("'");
-            partTones.push(0);
-          }
-          if (part.length === 0) continue;
-          const upper = part.toUpperCase();
-          if (_getCMU()[upper]) {
-            const [ph, tn] = _parseSyllables([_getCMU()[upper]]);
-            partPhones.push(...ph);
-            partTones.push(...tn);
-          } else {
-            const preds = _g2pPredict(part);
-            if (preds && preds.length > 0) {
-              for (const phn of preds) {
-                const [ph2, tn2] = _parsePhone(phn);
-                partPhones.push(ph2);
-                partTones.push(tn2);
-              }
-            } else {
-              allFound = false;
-              break;
-            }
-          }
-        }
-        if (allFound && partPhones.length > 0) {
-          for (const p of partPhones) allPhones.push(_mapPhoneme(p, symbolSet));
-          allTones.push(...partTones);
-          word2ph.push(partPhones.length);
-          resolved = true;
-        }
+  say(text) {
+    let t = Array.from(text, (c) => TRANSLIT[c] ?? c).join("");
+    t = t.normalize("NFKD").replace(/\p{Mn}/gu, "");
+    const out = [];
+    let i = 0;
+    const chars = Array.from(t);
+    while (i < chars.length) {
+      const c = chars[i];
+      if (/[0-9]/.test(c)) {
+        let j = i;
+        while (j < chars.length && /[0-9]/.test(chars[j])) j++;
+        out.push(
+          chars
+            .slice(i, j)
+            .map((d) => this._word(DIGITS[+d]))
+            .join(" "),
+        );
+        i = j;
+      } else if (this.bart.hasGrapheme(c)) {
+        let j = i;
+        while (j < chars.length && this.bart.hasGrapheme(chars[j])) j++;
+        const piece = chars
+          .slice(i, j)
+          .join("")
+          .replace(/^['\-.]+|['\-.]+$/g, "");
+        if (piece) out.push(this._word(piece));
+        i = j;
+      } else {
+        i++;
       }
+    }
+    return out.filter((p) => p).join(" ");
+  }
+}
 
-      if (!resolved) {
-        const upper = core.toUpperCase();
-        if (_getCMU()[upper]) {
-          const [phones, tones] = _parseSyllables([_getCMU()[upper]]);
-          for (const p of phones) allPhones.push(_mapPhoneme(p, symbolSet));
-          allTones.push(...tones);
-          word2ph.push(phones.length);
-          resolved = true;
-        }
-      }
+function* wrap(ps) {
+  while (ps.length > MAX_PHON) {
+    let cut = ps.lastIndexOf(" ", MAX_PHON - 1);
+    cut = cut > 0 ? cut : MAX_PHON;
+    yield ps.slice(0, cut);
+    ps = ps.slice(cut).trim();
+  }
+  if (ps) yield ps;
+}
 
-      if (!resolved) {
-        const preds = _g2pPredict(core);
-        if (preds && preds.length > 0) {
-          const [ph, tn] = _parseSyllables([preds]);
-          for (const p of ph) allPhones.push(_mapPhoneme(p, symbolSet));
-          allTones.push(...tn);
-          word2ph.push(ph.length);
+export class KittenEnglishG2P {
+  /**
+   * @param {{ gold: object, silver: object, cmu: object }} lexicon
+   * @param {BartG2P} bart
+   * @param {Record<string, number>} vocab model vocab (vocab.json)
+   */
+  constructor(lexicon, bart, vocab) {
+    this.fallback = new Fallback(lexicon.cmu, bart);
+    this.misaki = new MisakiG2P(lexicon, (text) => this.fallback.say(text) || null);
+    // English is filtered with the v1 symbol set (no U+0289), as in training.
+    this.vocab = new Set(Object.keys(vocab).filter((k) => k !== "\u0289"));
+  }
+
+  /** One G2P call: text -> { text, phonemes } (phonemes within the vocab). */
+  phonemize(text, normalise = true) {
+    const t = normalise ? normalize(text) : text;
+    let ps = this.misaki.call(t).phonemes.trim();
+    for (const [src, dst] of FOLD) ps = ps.replaceAll(src, dst);
+    ps = Array.from(ps)
+      .filter((c) => this.vocab.has(c))
+      .join("");
+    return { text: t, phonemes: ps };
+  }
+
+  /** text -> phoneme runs of at most MAX_PHON symbols (frontend.front_end). */
+  chunks(text) {
+    const whole = this.phonemize(text || "");
+    if (whole.phonemes.length <= MAX_PHON) return whole.phonemes ? [whole.phonemes] : [];
+    const chunks = [];
+    let cur = "";
+    for (const sent of whole.text.split(SENT_MULTI)) {
+      if (!sent?.trim()) continue;
+      for (const ps of wrap(this.phonemize(sent, false).phonemes)) {
+        if (cur && cur.length + 1 + ps.length > MAX_PHON) {
+          chunks.push(cur);
+          cur = ps;
         } else {
-          for (const ch of core) {
-            if (ch === "'") continue;
-            allPhones.push(_mapPhoneme(ch.toLowerCase(), symbolSet));
-            allTones.push(0);
-          }
-          word2ph.push(core.replace(/'/g, "").length);
+          cur = `${cur} ${ps}`.trim();
         }
       }
     }
-
-    for (const ch of trail) {
-      allPhones.push(_mapPhoneme(ch, symbolSet));
-      allTones.push(0);
-      word2ph.push(1);
-    }
+    if (cur) chunks.push(cur);
+    return chunks;
   }
-
-  if (padStartEnd) {
-    allPhones.unshift("_");
-    allPhones.push("_");
-    allTones.unshift(0);
-    allTones.push(0);
-    word2ph.unshift(1);
-    word2ph.push(1);
-  }
-  return { phones: allPhones, tones: allTones, word2ph };
 }
 
-graphemeToPhonemeEN.prepare = async function prepare(opts) {
-  const { assetBase, signal, onProgress } = opts || {};
-  if (!assetBase) {
-    throw new Error("graphemeToPhonemeEN.prepare requires { assetBase }");
-  }
-  await Promise.all([
-    _cmu
-      ? Promise.resolve()
-      : (() => {
-          if (!_cmuPromise) _cmuPromise = _loadCMU({ assetBase, signal, onProgress });
-          return _cmuPromise.then((d) => {
-            _cmu = d;
-          });
-        })(),
-    _prepareG2pPredict({ assetBase, signal, onProgress }),
-  ]);
-};
+export { BartG2P };

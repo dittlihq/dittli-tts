@@ -23,29 +23,19 @@ const MANIFEST = {
     "src/index.js",
     "src/index.d.ts",
     "src/g2p_en.js",
-    "src/g2p_predict.js",
-    "assets/en/metadata.json",
-    "assets/en/model.onnx",
-    "assets/en/cmudict.json",
-    "assets/en/g2p_model.json",
-  ],
-  "tts-kitten-en": [
-    "src/index.js",
-    "src/index.d.ts",
-    "src/g2p_kitten_en.js",
     "src/misaki_en.js",
     "src/norm_en.js",
     "src/num2words_en.js",
     "src/bart.js",
-    "assets/kitten-en/metadata.json",
-    "assets/kitten-en/model.onnx",
-    "assets/kitten-en/lexicon.json",
-    "assets/kitten-en/g2p_bart.json",
-    "assets/kitten-en/g2p_bart.bin",
-    "assets/kitten-en/voices/eleanor.bin",
-    "assets/kitten-en/voices/edith.bin",
-    "assets/kitten-en/voices/otis.bin",
-    "assets/kitten-en/voices/frank.bin",
+    "assets/en/metadata.json",
+    "assets/en/model.onnx",
+    "assets/en/lexicon.json",
+    "assets/en/g2p_bart.json",
+    "assets/en/g2p_bart.bin",
+    "assets/en/voices/eleanor.bin",
+    "assets/en/voices/edith.bin",
+    "assets/en/voices/otis.bin",
+    "assets/en/voices/frank.bin",
   ],
   "tts-de": [
     "src/index.js",
@@ -71,7 +61,7 @@ if (missing.length) {
   for (const m of missing) console.error(`  - ${m}`);
   console.error(
     `\nIf an ONNX model is missing, re-export it:\n` +
-      `  python -m dittli_tts.inference.export --checkpoint checkpoints/G.pth --lang EN --out packages/tts-en/assets/en/model.onnx\n` +
+      `  python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data\n` +
       `  python -m dittli_tts.inference.export --checkpoint checkpoints/G_de.pth --lang DE --out packages/tts-de/assets/de/model.onnx\n` +
       `\nIf an ORT WASM asset is missing in tts-core, run:\n` +
       `  node packages/tts-core/scripts/copy-ort-wasm.js`,

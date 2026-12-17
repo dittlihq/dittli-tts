@@ -216,8 +216,9 @@ Observations:
 - `ort.js` and the shipped `ort-wasm-simd-threaded.wasm` stay unchanged.
 - `engine.js`: new feeds (token ids, style vector from the voice pack,
   speed), voice loading, 24 kHz.
-- New packs `@dittli/tts-kitten-en`, `@dittli/tts-kitten-de` alongside the
-  existing ones. English first; German behind the G2P gate.
+- Ships in the existing packages as their next major version (decided
+  2026-12-17: no new package names). `@dittli/tts-en` already carries Pico;
+  `@dittli/tts-de` follows once German passes the G2P gate.
 - Gates: (a) int4 graph loads and runs in onnxruntime-web WASM;
   (b) time to first sound on a mid-range phone with Phase 0 chunking is
   acceptable (target: first chunk under ~0.5 s warm);
@@ -233,7 +234,8 @@ Done, English:
   VITS packs unchanged. Multi-voice via the existing `speaker` option,
   `DittliTTS.voices()`. Model-level runs (350 phonemes, 0.15 s gaps) as in
   kittenml; playback still starts after the whole input is synthesized.
-- `@dittli/tts-kitten-en` with a JS port of the training front end.
+- `@dittli/tts-en` (replacing the VITS English pack, to ship as 2.0.0)
+  with a JS port of the training front end.
   Parity on a 198-line corpus: 191/196 short lines identical, both long
   paragraphs identical including the run split; 0.33 % of words differ,
   all from the rule tagger standing in for spaCy (some are spaCy errors).
@@ -242,7 +244,7 @@ Done, English:
 
 End to end (onnxruntime-web 1.26 WASM in Node, 1 thread, same machine):
 
-| | Pico int4 (`tts-kitten-en`) | VITS (`tts-en`) |
+| | Pico int4 (`tts-en` 2.x) | VITS (`tts-en` 0.6) |
 |---|---|---|
 | init (load + warmup) | 1.6 s | 3.9 s |
 | "Hello there." | 194 ms -> 1.05 s audio | 68 ms -> 1.44 s |

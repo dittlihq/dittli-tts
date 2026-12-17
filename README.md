@@ -172,7 +172,7 @@ python scripts/train_en.py \
 ```
 packages/               npm workspace — three published packages
   tts-core/             @dittli/tts-core   ONNX inference engine + CLI
-  tts-en/               @dittli/tts-en     English G2P + model metadata
+  tts-en/               @dittli/tts-en     English: Kitten TTS 2 Pico + JS G2P
   tts-de/               @dittli/tts-de     German G2P + model metadata
 src/
   dittli_tts/           Python package (training + Python inference)
@@ -182,7 +182,8 @@ src/
     text/               G2P (English + German), symbol table
     utils/              config, train config, checkpoint tools
 scripts/
-  gen_metadata.py       regenerates Node.js JSON sidecars from Python config
+  gen_metadata.py       regenerates the German JSON sidecar from Python config
+  build_kitten_pack.py  builds the English pack assets from Kitten TTS 2 Pico
   gen_de_rules.py       regenerates German G2P rules JSON from Python source
   finetune_de.py        German fine-tuning entry point
   train_en.py           English from-scratch training entry point
@@ -207,7 +208,6 @@ src/dittli_tts/utils/config.py       ← model architecture + audio params
          ▼  npm run g2p:metadata
          │  (python scripts/gen_metadata.py)
          │
-packages/tts-en/assets/en/metadata.json   ← generated
 packages/tts-de/assets/de/metadata.json   ← generated
          │
          ▼  loaded at runtime by @dittli/tts-core

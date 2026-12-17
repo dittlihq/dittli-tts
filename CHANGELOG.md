@@ -10,6 +10,19 @@ see [`docs/HISTORY.md`](docs/HISTORY.md).
 
 ## [Unreleased]
 
+Planned as 2.0.0 for `@dittli/tts-en` (breaking: different model, 24 kHz).
+
+### Changed
+- **`@dittli/tts-en` now ships Kitten TTS 2 Pico** (KittenML, Apache-2.0)
+  instead of the VITS model: 4 voices (Eleanor, Edith, Otis, Frank), 24 kHz.
+  The JS G2P is a port of the Pico training front end (misaki lexicon,
+  CMUdict, BART fallback, text normalisation); no espeak.
+
+### Added
+- **`@dittli/tts-core`: `kitten2` model architecture** selected by
+  `metadata.architecture`; VITS packs are unchanged. Voices via the existing
+  `speaker` option, listed by `DittliTTS.voices()`.
+
 ## [0.6.0] — 2026-06-09
 
 ### Fixed

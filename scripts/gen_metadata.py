@@ -1,6 +1,9 @@
-"""Emit ONNX-model sidecar metadata JSON files for English and German.
+"""Emit the ONNX-model sidecar metadata JSON for the German VITS pack.
 
-Each sidecar carries the exact symbol list, language ID and tone offset the
+The English npm pack ships Kitten TTS 2 Pico; its metadata is written by
+scripts/build_kitten_pack.py.
+
+The sidecar carries the exact symbol list, language ID and tone offset the
 model was trained against. The JS runtime reads this file (next to the
 .onnx) so inference no longer relies on hard-coded constants.
 
@@ -52,37 +55,14 @@ def build(language: str, phoneme_set: str, spk2id: dict, symbols: list) -> dict:
     }
 
 
-def _resolve_en_symbols(en_checkpoint: str | None = None) -> list:
-    """Use the checkpoint's actual vocab size to pick the right symbol list."""
-    if en_checkpoint:
-        import torch
-
-        ckpt = torch.load(en_checkpoint, map_location="cpu", weights_only=False)
-        n_vocab = ckpt["model"]["enc_p.emb.weight"].shape[0]
-        if n_vocab == len(list(new_symbols)):
-            return list(new_symbols)
-    snap = os.path.join(ROOT, "checkpoints", "symbols_v1_en.txt")
-    if os.path.exists(snap):
-        with open(snap, encoding="utf-8") as f:
-            return [line.rstrip("\n") for line in f]
-    return list(new_symbols)
-
-
 def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser()
     parser.add_argument("out_dir", nargs="?", default=None, help="(unused, kept for compat)")
-    parser.add_argument("--en-checkpoint", default=None, help="Path to English G.pth to detect actual vocab size")
-    args = parser.parse_args()
+    parser.parse_args()
 
     targets = {
-        "EN": (
-            os.path.join(ROOT, "packages", "tts-en", "assets", "en", "metadata.json"),
-            "english_v1",
-            {"MALE": 0},
-            _resolve_en_symbols(args.en_checkpoint),
-        ),
         "DE": (
             os.path.join(ROOT, "packages", "tts-de", "assets", "de", "metadata.json"),
             "german_v1",

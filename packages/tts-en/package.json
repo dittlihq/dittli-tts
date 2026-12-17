@@ -1,7 +1,7 @@
 {
   "name": "@dittli/tts-en",
   "version": "0.6.0",
-  "description": "DittliTTS English language pack — G2P + model metadata for @dittli/tts-core. Browser-targeted.",
+  "description": "DittliTTS English language pack: Kitten TTS 2 Pico (KittenML, Apache-2.0), 4 voices, 24 kHz, with a JS G2P (misaki lexicon + CMUdict + BART fallback). Browser-targeted.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
@@ -30,6 +30,7 @@
     "tts",
     "text-to-speech",
     "english",
+    "kitten-tts",
     "g2p",
     "browser",
     "dittli"

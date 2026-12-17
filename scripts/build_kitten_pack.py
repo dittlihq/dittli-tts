@@ -18,7 +18,7 @@ misaki's lexicons come from the installed `misaki` package (Apache-2.0);
 pass its data directory with --misaki-data. espeak-ng data is never used.
 
 Usage:
-    python scripts/build_kitten_pack.py en packages/tts-kitten-en/assets \
+    python scripts/build_kitten_pack.py en packages/tts-en/assets \
         --misaki-data <site-packages>/misaki/data
 """
 
@@ -151,11 +151,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("lang")
     ap.add_argument("out")
-    ap.add_argument("--prefix", help="asset subdirectory, default kitten-<lang>")
+    ap.add_argument("--prefix", help="asset subdirectory, default <lang>")
     ap.add_argument("--weights", choices=("int4", "int8"), default="int4")
     ap.add_argument("--misaki-data", help="misaki/data directory (English only)")
     args = ap.parse_args()
-    lang, prefix = args.lang, args.prefix or f"kitten-{args.lang}"
+    lang, prefix = args.lang, args.prefix or args.lang
 
     config = json.loads(fetch("config.json"))
     files = config["languages"][lang]
