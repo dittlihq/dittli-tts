@@ -36,6 +36,12 @@ export interface SpeakOptions {
   signal?: AbortSignal;
   speed?: number;
   speaker?: string;
+  /**
+   * play() only. Default true: split text at sentence/clause boundaries
+   * and start playback after the first chunk. false synthesizes the
+   * whole input before playback.
+   */
+  chunk?: boolean;
 }
 
 export interface DecodedAudio {
