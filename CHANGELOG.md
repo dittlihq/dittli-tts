@@ -24,6 +24,12 @@ model, 24 kHz, new G2P output).
   same phoneme set (vowel length, stress, schwa, r-variants, prefix /
   compound / suffix splitting) without espeak. `german.py` stays as the
   VITS-training G2P.
+- **`@dittli/tts-de`: titles.** All-caps words are read as words when they
+  can be pronounced in German (NASA, DER GROSSE TAG, SUPERPAPAGEI) and
+  spelled otherwise (TV, ARD; a short spell list covers ADAC, USA, ...);
+  spaced dashes become pauses; "Die drei ???" reads "Fragezeichen"; common
+  English words in German titles (Paw, Patrol, Show, Story, ...) get German
+  pronunciations.
 
 ### Removed
 - `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
@@ -33,6 +39,9 @@ model, 24 kHz, new G2P output).
 - **`@dittli/tts-core`: `kitten2` model architecture** selected by
   `metadata.architecture`; VITS packs are unchanged. Voices via the existing
   `speaker` option, listed by `DittliTTS.voices()`.
+- **`@dittli/tts-core`: custom pronunciations.** `lexicon` constructor
+  option (per language), `setLexicon()`, and a per-call `lexicon`: whole-word,
+  case-insensitive text replacements applied before the language pack's G2P.
 
 ## [0.6.0] — 2026-06-09
 

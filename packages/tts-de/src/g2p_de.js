@@ -409,8 +409,44 @@ const DIGIT_NAMES = [
   "neun",
 ];
 
-/** Shared German normalization plus decimals and unit symbols. */
+/** Shared German normalization plus titles, all-caps words, decimals and unit symbols. */
+const CAPS_WORD = /(?<![A-Za-zÄÖÜäöüß])[A-ZÄÖÜ][A-ZÄÖÜß]+(?![A-Za-zÄÖÜäöüß])/g;
+const ANY_WORD = /(?<![A-Za-zÄÖÜäöüß])[A-Za-zÄÖÜäöüß]{2,}(?![A-Za-zÄÖÜäöüß])/g;
+const CLUSTERS = /[aeiouäöüy]+|[^aeiouäöüy]+/g;
+
+/** Whether a lowercase letter string can be read as one German word. */
+export function pronounceable(word) {
+  const runs = word.match(CLUSTERS) ?? [];
+  const vowelRun = (r) => VOWEL_LETTERS.includes(r[0]);
+  if (!runs.some(vowelRun)) return false;
+  const first = runs[0];
+  const last = runs[runs.length - 1];
+  if (!vowelRun(first) && first.length > 1 && !R.onsets.includes(first)) return false;
+  if (!vowelRun(last) && last.length > 1 && !R.codas.includes(last)) return false;
+  const inner = runs.slice(1, -1).filter((r) => !vowelRun(r));
+  return inner.every((r) => r.length <= 4) && runs.filter(vowelRun).every((r) => r.length <= 3);
+}
+
+/** Lowercase all-caps words that should be read as words; the rest stay
+ * capitalised and are spelled out by expandInitialisms. */
+function caps(text) {
+  const words = text.match(ANY_WORD) ?? [];
+  const capsWords = words.filter((w) => w.toUpperCase() === w);
+  const shouting = capsWords.length >= 2 && capsWords.length * 5 >= words.length * 3;
+  return text.replace(CAPS_WORD, (w) => {
+    const low = w.toLowerCase();
+    if (R.spell_caps.includes(low)) return w;
+    if (Object.hasOwn(LEXICON, low) || R.read_caps.includes(low)) return low;
+    if (pronounceable(low) && (low.length >= 4 || shouting)) return low;
+    return w;
+  });
+}
+
 export function normalize(text) {
+  text = text.replace(/\b([Dd])rei \?\?\?/g, "$1rei Fragezeichen");
+  text = text.replace(/\b([Dd])rei !!!/g, "$1rei Ausrufezeichen");
+  text = text.replace(/\s+[-–—]+\s+/g, ", ");
+  text = caps(text);
   text = text.replace(/(?<=\d)\.(?=\d{3}\b)/g, "");
   text = text.replace(
     /(\d),(\d+)/g,

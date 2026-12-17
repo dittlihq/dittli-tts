@@ -62,6 +62,11 @@ jahr jˈɑːɾ|jahre jˈɑːrə|bus bʊs|damit dɑːmˈɪt|kaputt kapˈʊt|berli
 maschine maʃˈiːnə|maschinen maʃˈiːnən|telefon tˌeːleːfˈoːn|restaurant rɛstoːrˈɑ̃|journalist ʒʊɾnalˈɪst
 orchester ɔɾkˈɛstɜ|apotheke ˌapoːtˈeːkə|paket pakˈeːt|termin tɛɾmˈiːn|tennis tˈɛnɪs|idee iːdˈeː|datum dˈɑːtʊm
 komma kˈɔmɑː|prozent pɾoːʦˈɛnt|euro ˈɔøroː|dollar dˈɔlaɾ
+serie zˈeːriːə|serien zˈeːriːən|benjamin bˈɛnjamiːn|fragezeichen fɾˈɑːɡəʦˌIçən|ausrufezeichen ˈWsruːfəʦˌIçən
+paw pˈɔː|patrol pɛtɾˈoːl|show ʃˈoː|story stˈɔri|song sˈɔŋ|party pˈɑːɾti|cool kˈuːl|comic kˈɔmɪk|fan fˈɛn
+kids kˈɪts|star stˈɑːɾ|live lˈIf|club klˈap|game ɡˈeːm|games ɡˈeːms|online ˈɔnlIn|download dˈWnloːt
+update ˈapdeːt|shop ʃˈɔp|shopping ʃˈɔpɪŋ|special spˈɛʃəl|feature fˈiːʧɜ|happy hˈɛpi|weekend vˈiːkˌɛnt
+okay oːkˈeː|sorry zˈɔri|the də|super zˈuːpɜ|uno ˈuːnoː|ufo ˈuːfoː|zoo ʦˈoː|tüv tˈʏf|dax dˈaks
 """.replace("\n", "|").split("|")
     if entry.strip()
 )
@@ -70,6 +75,7 @@ UNSTRESSED_PREFIXES = ("miss", "emp", "ent", "ver", "zer", "be", "ge", "er")
 UNSTRESSED_PREFIX_PHONES = {"be": "bə", "ge": "ɡə", "ver": "fɛɾ", "zer": "ʦɛɾ", "er": "ɛɾ", "ent": "ɛnt", "emp": "ɛmp"}
 STRESSED_PREFIXES = (
     "zurück",
+    "super",
     "vorbei",
     "heraus",
     "herum",
@@ -142,6 +148,123 @@ STRESSED_SUFFIXES = (
     "al",
     "ik",
 )
+# All-caps words: spelled although pronounceable, or read although short.
+SPELL_CAPS = ("adac", "aok", "eu", "usa", "uk", "ice", "ok", "suv", "hiv", "ard", "orf")
+READ_CAPS = ("pin", "tan", "gau")
+# German onset / final consonant clusters, used to tell a pronounceable all-caps
+# word (NASA, GROSSE) from an initialism (TV, ARD, ISBN).
+ONSETS = (
+    "bl",
+    "br",
+    "chr",
+    "dr",
+    "fl",
+    "fr",
+    "gl",
+    "gn",
+    "gr",
+    "kl",
+    "kn",
+    "kr",
+    "pf",
+    "pfl",
+    "pfr",
+    "ph",
+    "pl",
+    "pr",
+    "ps",
+    "qu",
+    "sch",
+    "schl",
+    "schm",
+    "schn",
+    "schr",
+    "schw",
+    "sk",
+    "sl",
+    "sm",
+    "sn",
+    "sp",
+    "spr",
+    "st",
+    "str",
+    "sw",
+    "th",
+    "tr",
+    "ts",
+    "tw",
+    "wr",
+    "zw",
+)
+CODAS = (
+    "bt",
+    "ch",
+    "chs",
+    "cht",
+    "ck",
+    "ds",
+    "ff",
+    "fs",
+    "ft",
+    "gt",
+    "ks",
+    "kt",
+    "lb",
+    "lch",
+    "ld",
+    "lf",
+    "lg",
+    "lk",
+    "ll",
+    "lm",
+    "ln",
+    "lp",
+    "ls",
+    "lt",
+    "lz",
+    "mb",
+    "mm",
+    "mp",
+    "ms",
+    "mt",
+    "nch",
+    "nd",
+    "nf",
+    "ng",
+    "nk",
+    "nn",
+    "ns",
+    "nt",
+    "nz",
+    "pf",
+    "pp",
+    "ps",
+    "pt",
+    "rb",
+    "rch",
+    "rd",
+    "rf",
+    "rg",
+    "rk",
+    "rl",
+    "rm",
+    "rn",
+    "rp",
+    "rr",
+    "rs",
+    "rsch",
+    "rt",
+    "rz",
+    "sch",
+    "sk",
+    "sp",
+    "ss",
+    "st",
+    "tt",
+    "tz",
+    "xt",
+)
+
 # Stems whose vowel is long before ch (the default before ch is short).
 LONG_CH = ("buch", "büch", "kuch", "such", "sprach", "spräch", "fluch", "tuch", "brach", "hoch", "höch", "rach")
 # Closed one-syllable morphs with a short vowel (the default is long).
@@ -188,7 +311,7 @@ wein bier geld preis preise zug züge flug hafen park turm kirche dorf insel wal
 licht uhr woche wochen jahr jahre monat abend morgen nacht nächte fest feier mittel macher meister arzt ärztin
 telefon nummer wort wörter satz sprache reise pass marke marken lehrer lehrerin wetter regen schirm kraft
 kräfte werk zeug mantel jacke hemd hose kleid tasche tisch stuhl bett küche bad keller dach boden meer strand
-fluss brücke maschine plan pläne
+fluss brücke maschine plan pläne rennen
 """.split()
     ),
     key=lambda h: (-len(h), h),
@@ -653,8 +776,51 @@ def _digits(m: re.Match) -> str:
     return f"{m.group(1)} Komma " + " ".join(names[int(d)] for d in m.group(2))
 
 
+_CAPS_WORD = re.compile(r"(?<![A-Za-zÄÖÜäöüß])[A-ZÄÖÜ][A-ZÄÖÜß]+(?![A-Za-zÄÖÜäöüß])")
+_ANY_WORD = re.compile(r"(?<![A-Za-zÄÖÜäöüß])[A-Za-zÄÖÜäöüß]{2,}(?![A-Za-zÄÖÜäöüß])")
+_CLUSTERS = re.compile(r"[aeiouäöüy]+|[^aeiouäöüy]+")
+
+
+def pronounceable(word: str) -> bool:
+    """Whether a lowercase letter string can be read as one German word."""
+    runs = _CLUSTERS.findall(word)
+    if not any(r[0] in VOWEL_LETTERS for r in runs):
+        return False
+    if runs[0][0] not in VOWEL_LETTERS and len(runs[0]) > 1 and runs[0] not in ONSETS:
+        return False
+    if runs[-1][0] not in VOWEL_LETTERS and len(runs[-1]) > 1 and runs[-1] not in CODAS:
+        return False
+    inner = [r for r in runs[1:-1] if r[0] not in VOWEL_LETTERS]
+    return all(len(r) <= 4 for r in inner) and all(len(r) <= 3 for r in runs if r[0] in VOWEL_LETTERS)
+
+
+def _caps(text: str) -> str:
+    """Lowercase all-caps words that should be read as words; the rest stay
+    capitalised and are spelled out by expand_initialisms."""
+    words = _ANY_WORD.findall(text)
+    caps = [w for w in words if w.upper() == w]
+    shouting = len(caps) >= 2 and len(caps) * 5 >= len(words) * 3
+
+    def read(m: re.Match) -> str:
+        w = m.group(0)
+        low = w.lower()
+        if low in SPELL_CAPS:
+            return w
+        if low in LEXICON or low in READ_CAPS:
+            return low
+        if pronounceable(low) and (len(low) >= 4 or shouting):
+            return low
+        return w
+
+    return _CAPS_WORD.sub(read, text)
+
+
 def normalize(text: str) -> str:
-    """Shared German normalization plus decimals and unit symbols."""
+    """Shared German normalization plus titles, all-caps words, decimals and unit symbols."""
+    text = re.sub(r"\b([Dd])rei \?\?\?", r"\1rei Fragezeichen", text)
+    text = re.sub(r"\b([Dd])rei !!!", r"\1rei Ausrufezeichen", text)
+    text = re.sub(r"\s+[-–—]+\s+", ", ", text)
+    text = _caps(text)
     text = re.sub(r"(?<=\d)\.(?=\d{3}\b)", "", text)
     text = re.sub(r"(\d),(\d+)", _digits, text)
     text = re.sub(r"\s*%", " Prozent", text)

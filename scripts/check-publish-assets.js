@@ -17,6 +17,7 @@ const MANIFEST = {
     "src/audio.js",
     "src/engine.js",
     "src/kitten.js",
+    "src/lexicon.js",
     ...ORT_WASM_ASSETS,
   ],
   "tts-en": [

@@ -162,6 +162,20 @@ describe("DittliTTS with a kitten2 pack", () => {
     await expect(tts.synthesize("x", { speaker: "zed" })).rejects.toThrow(/Unknown voice/);
   });
 
+  it("applies the custom lexicon before G2P, per call over per instance", async () => {
+    const seen = [];
+    const tts = await readyKitten((text) => {
+      seen.push(text);
+      return { chunks: ["a"] };
+    });
+    tts.setLexicon("kx", { PAW: "Pa", TV: "Fernsehen" });
+    await tts.synthesize("PAW im TV");
+    await tts.synthesize("PAW im TV", { lexicon: { tv: "Glotze" } });
+    tts.setLexicon("kx", null);
+    await tts.synthesize("PAW im TV");
+    expect(seen).toEqual(["Pa im Fernsehen", "Pa im Glotze", "PAW im TV"]);
+  });
+
   it("lists voices", async () => {
     const tts = await readyKitten(() => ({ chunks: ["a"] }));
     expect(tts.voices().map((v) => v.name)).toEqual(["Ann", "Bob"]);

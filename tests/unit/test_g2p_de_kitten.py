@@ -58,3 +58,34 @@ def test_chunks_split_long_text() -> None:
     assert len(runs) > 1
     assert all(len(r) <= gk.MAX_PHON for r in runs)
     assert gk.chunks("") == []
+
+
+@pytest.mark.parametrize(
+    "word, expected",
+    [("nasa", True), ("grosse", True), ("superpapagei", True), ("tv", False), ("isbn", False), ("oecd", False)],
+)
+def test_pronounceable(word: str, expected: bool) -> None:
+    assert gk.pronounceable(word) is expected
+
+
+@pytest.mark.parametrize(
+    "text, normalized",
+    [
+        # pronounceable, >= 4 letters: read; initialisms and the spell list: spelled
+        ("NASA und die ARD", "nasa und die  a er de "),
+        ("Der ADAC", "Der  a de a ze "),
+        # mostly capitals (a title): short words are read too
+        ("Kapitel 3: DER GROSSE TAG", "Kapitel drei: der grosse tag"),
+        # lexicon words and the read list are read in any case
+        ("Ein UFO", "Ein ufo"),
+        # spaced dashes become a pause; brackets are kept for the model
+        ("Folge 12 - Das Zoo-Fest (Teil 1)", "Folge zwölf, Das Zoo-Fest (Teil eins)"),
+        ("Die drei ??? und die drei !!!", "Die drei Fragezeichen und die drei Ausrufezeichen"),
+    ],
+)
+def test_title_normalization(text: str, normalized: str) -> None:
+    assert gk.normalize(text) == normalized
+
+
+def test_english_title_words() -> None:
+    assert gk.phonemize("PAW-Patrol") == "pˈɔː pɛtɾˈoːl"

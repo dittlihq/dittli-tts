@@ -19,6 +19,7 @@ import {
   _normalizeLanguage,
   registerLanguagePack,
 } from "./internal.js";
+import { applyLexicon } from "./lexicon.js";
 import { configureOrt } from "./ort.js";
 
 export { AudioContextLockedError, floatToWav } from "./audio.js";
@@ -40,6 +41,10 @@ export class DittliTTS {
     this._onProgress = opts.onProgress || null;
     this._skipWarmup = opts.skipWarmup === true;
     this._extraPacks = opts.packs || [];
+    this._lexicons = new Map();
+    for (const [lang, entries] of Object.entries(opts.lexicon || {})) {
+      this.setLexicon(lang, entries);
+    }
 
     this._engines = new Map();
     this._inflight = new Map();
@@ -133,11 +138,24 @@ export class DittliTTS {
       await this.loadLanguage(lang, { signal: opts.signal });
       engine = this._engines.get(lang);
     }
+    const base = this._lexicons.get(lang);
+    text = applyLexicon(text, opts.lexicon ? { ...base, ...opts.lexicon } : base);
     return engine.synthesize(text, {
       speaker: opts.speaker,
       speed: opts.speed,
       signal: opts.signal,
     });
+  }
+
+  /**
+   * Custom pronunciations for a language: `{ [word]: replacement }`, matched
+   * as whole words, case-insensitive. Replaces the previous entries; pass
+   * null to clear.
+   */
+  setLexicon(language, entries) {
+    const lang = _normalizeLanguage(language);
+    if (entries) this._lexicons.set(lang, { ...entries });
+    else this._lexicons.delete(lang);
   }
 
   /**

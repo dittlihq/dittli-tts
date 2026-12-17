@@ -90,6 +90,26 @@ await tts.play("Guten Morgen", { language: "de", signal: controller.signal });
 tts.stop();
 ```
 
+### Custom pronunciations
+
+For names, brands and English words in German text (audiobook titles, for
+example), pass replacements written in the language's own spelling. Keys
+match whole words or phrases, ignoring case; longer keys win.
+
+```js
+const tts = new DittliTTS({
+  language: "de",
+  assetBase: "/tts/",
+  lexicon: { de: { PAW: "Pa", Jason: "Dschäjsen" } },
+});
+tts.setLexicon("de", { PAW: "Pa" });              // replace a language's entries
+await tts.play("Folge 3", { lexicon: { Folge: "Episode" } }); // per call
+```
+
+The German pack also reads all-caps words as words when they can be
+pronounced (NASA, DER GROSSE TAG) and spells the rest (TV, ARD); a spaced
+dash becomes a short pause, like brackets.
+
 ### Verbose ORT logging
 
 By default the library raises ORT's log level to `error`, which drops

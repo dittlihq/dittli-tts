@@ -27,7 +27,15 @@ export interface DittliTTSOptions extends AssetLayout {
   skipWarmup?: boolean;
   /** Explicit language packs (alternative to side-effect imports). */
   packs?: LanguagePack[];
+  /**
+   * Custom pronunciations per language, e.g. `{ de: { PAW: "Pa" } }`.
+   * Whole-word, case-insensitive text replacements applied before G2P.
+   */
+  lexicon?: Record<string, Lexicon>;
 }
+
+/** `{ [word or phrase]: replacement in the language's spelling }`. */
+export type Lexicon = Record<string, string>;
 
 export interface SpeakOptions {
   /** Override the instance's primary language for this call. */
@@ -37,6 +45,8 @@ export interface SpeakOptions {
   speed?: number;
   /** VITS: speaker name from metadata.spk2id. Kitten: voice key or name, any case. */
   speaker?: string;
+  /** Extra custom pronunciations for this call; override the instance's on the same key. */
+  lexicon?: Lexicon;
 }
 
 export interface VoiceInfo {
@@ -123,6 +133,8 @@ export class DittliTTS {
   loadLanguage(language: LanguageCode, opts?: { signal?: AbortSignal }): Promise<void>;
   synthesize(text: string, opts?: SpeakOptions): Promise<DecodedAudio>;
   play(text: string, opts?: SpeakOptions): Promise<void>;
+  /** Set (or with null, clear) the custom pronunciations of a language. */
+  setLexicon(language: LanguageCode, entries: Lexicon | null): void;
   /** Voices of a loaded language; [] for single-voice packs. */
   voices(language?: LanguageCode): VoiceInfo[];
   stop(): void;

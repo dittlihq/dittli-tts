@@ -52,6 +52,10 @@ def main(out_path: str) -> None:
         "weak_tail": g.WEAK_TAIL,
         "diminutive": g.DIMINUTIVE,
         "accents": g.ACCENTS,
+        "spell_caps": list(g.SPELL_CAPS),
+        "read_caps": list(g.READ_CAPS),
+        "onsets": list(g.ONSETS),
+        "codas": list(g.CODAS),
         "abbreviations": [[p, e] for p, e in _ABBREVIATIONS],
     }
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
