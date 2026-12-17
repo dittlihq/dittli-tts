@@ -341,6 +341,68 @@ Before writing it, check whether KittenML's C++ runtime (their llama.cpp
 fork, `kitten-tts-2-cpp`) supports Pico, builds to WASM, and is under a
 non-GPL license.
 
+#### Phase 2 results (2026-12-17): engine passes the gate
+
+Pre-checks: `kitten-tts-2-cpp` (MIT) targets the large KittenTTS 2 LLM with
+a LibTorch decoder and has no Pico path; KittenTTS-web uses ORT-web. So a
+custom engine.
+
+Reference: kittenml 0.9.9 (Apache-2.0) ships a PyTorch definition of Pico
+(`kittentts2_tiny/torch_model.py`, `networks/`) whose weight names match the
+published fp32 `kitten_tts_2_pico_<lang>.safetensors`. The ONNX graph's
+initializer names are obfuscated, so the engine takes its weights from the
+safetensors, not the ONNX file (`scripts/export_kitten_engine.py`).
+
+`crates/kitten-engine`: Rust, no crates, C ABI (no wasm-bindgen / wasm-pack).
+`scripts/dump_kitten_reference.py` dumps every block with the noise zeroed;
+`tests/reference.rs` matches all blocks up to the decoder within 2e-6
+relative and the generator within 3e-4. The harmonic source's STFT phase is
+compared only on bins with energy: on silent bins it is rounding noise in
+both implementations.
+
+Findings while porting:
+
+- The SineGen random initial phase never reaches the output: the linear
+  downsampling by 300 samples points between samples 149 and 150 of each
+  frame, never sample 0. The source reduces to a piecewise-linear phase
+  between frame centres, computed here in cycles with f64 across frames.
+- The nine per-harmonic noises pass through `l_linear`, so they are one
+  Gaussian of std `|w|`: one random number per sample instead of nine.
+- In WASM, slice bounds checks in the conv inner loop cost about 40 %;
+  the tile kernel runs on raw pointers behind one assertion per call.
+
+Weights: blockwise symmetric int4 (block 32, f16 scales, MSE-searched scale
+per block) for every matrix and kernel of 4096+ values, f32 for the rest;
+dequantized to f32 at load. German file 4.3 MB (ONNX int4 4.0 MB).
+Whisper-small WER on the 100 held-out German sentences (Anna, engine
+output with noise on): f32 4.74 %, int4 4.46 %; ORT int4 on the same set
+was 4.18 %. Run-to-run noise is about +-0.5 points, so int4 costs nothing
+measurable.
+
+Speed, one thread, same machine, interleaved runs, f32 weights in Node 22:
+
+| | engine | onnxruntime-web 1.26 int4 |
+|---|---|---|
+| module size | 156 KB | 12.4 MB |
+| cold start (instantiate + load) | 57-69 ms | 1.85-1.95 s |
+| 4.5 s of audio, min / median | 691 / 797 ms | 891 / 1054 ms |
+| 1.1 s of audio, min / median | 129 / 132 ms | 231 / 233 ms |
+
+In headless Chromium with int4 weights, the 7.4 s audiobook-title
+example: engine 1.27-1.66 s, ORT-web 3.0 s; ready (download, load, one
+warm-up run) 0.46-0.92 s vs 3.7 s. Without a warm-up run the first
+request is about 40 % slower while V8 tiers up the kernels.
+
+Open:
+
+- Wire into `@dittli/tts-core` as the default backend for kitten2 packs,
+  ship `engine.wasm` + `<lang>.weights` instead of `model.onnx`, keep ORT
+  for the VITS packs.
+- English weights and the English WER check (same pipeline).
+- Firefox and Safari numbers, a mid-range phone.
+- Kernel headroom: relaxed-SIMD FMA where available; im2col packing for
+  the 32-channel k=11 convs (a fifth of the time).
+
 ### Phase 3: make Kitten the default
 
 After a release or two: Kitten packs become default, VITS packs and the
