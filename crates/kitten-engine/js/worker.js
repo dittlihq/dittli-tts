@@ -107,7 +107,10 @@ addEventListener("message", async ({ data }) => {
       result = synthesize(data);
       transfer = [result.wav.buffer, result.durations.buffer];
     } else if (data.type === "autotune") result = autotune(data);
-    else throw new Error(`unknown request ${data.type}`);
+    else if (data.type === "tile") {
+      e.kitten_set_tile(data.tile);
+      result = data.tile;
+    } else throw new Error(`unknown request ${data.type}`);
     postMessage({ id, result }, transfer);
   } catch (err) {
     postMessage({ id, error: String(err?.message || err) });

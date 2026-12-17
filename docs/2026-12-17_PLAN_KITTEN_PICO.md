@@ -403,6 +403,44 @@ Open:
 - Kernel headroom: relaxed-SIMD FMA where available; im2col packing for
   the 32-channel k=11 convs (a fifth of the time).
 
+### Time to first sound (2026-12-17)
+
+Target: a mid-range phone. Three changes, all measured in headless Chromium on the 4-core dev
+machine with the German int4 weights.
+
+**Threads, with a fallback.** `par_for` (crates/kitten-engine/src/par.rs) spreads conv/linear tiles,
+snake, AdaIN, the two LSTM directions, the ALBERT heads and the harmonic source over helper
+workers on shared memory. The threaded build needs `crossOriginIsolated` (COOP/COEP headers);
+without them `js/engine.js` loads the single-thread build. Both run in a worker, so synthesis never
+blocks the page. Output is bit-identical for any thread count.
+
+| 6.15 s of audio | synthesis |
+|---|---|
+| 1 thread, simd128 | 705 ms |
+| 1 thread, relaxed SIMD | 580 ms |
+| 2 threads, relaxed | 400 ms |
+| 4 threads, relaxed | 290 ms |
+
+**Relaxed SIMD and tile autotuning.** `f32x4.relaxed_madd` (fused where the CPU has FMA) is picked
+by a validation probe. The FMA path changes rounding (waveform SNR vs the plain build about 16 dB,
+the same order as plain f32 vs PyTorch, 22 dB, since the vocoder phase is sensitive), but German
+int4 Whisper WER on the 100 held-out sentences is unchanged at 4.46%. `autotune()` times the four
+conv register tiles on the device; pages cache the winner per build.
+
+**Run-by-run playback without seams.** `stream()` in tts-core yields each run (at most 350
+phonemes, cut at sentence ends) as soon as it is ready; `play()` starts it on the AudioContext
+clock and schedules each later run on the exact sample where the previous run plus the 0.15 s gap
+ends. The audio is the same as `synthesize()`, which now joins the same runs. The first run is held
+back only when the speed measured on it says a later run would be late. An overlong sentence now
+splits after its last clause mark (`,;:`, dashes become commas in the G2P) before falling back to
+a word gap, so a mid-sentence cut lands where a speaker would pause anyway.
+
+Test page: 34 s chapter text, single-thread fallback, first sound 1.21 s after the click vs 4.41 s
+when synthesising the whole text first. Engine ready in 0.38 s with a cached tile.
+
+Open: phone numbers (threads on big.LITTLE, relaxed SIMD on ARM), thread count heuristic (now
+min(4, cores - 1)), wiring the engine into tts-core as the kitten2 backend.
+
 ### Phase 3: make Kitten the default
 
 After a release or two: Kitten packs become default, VITS packs and the

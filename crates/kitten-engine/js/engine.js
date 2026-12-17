@@ -15,6 +15,16 @@ const RELAXED_PROBE = (() => {
   return new Uint8Array([...header, ...types, ...funcs, ...code]);
 })();
 
+async function compile(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  // compileStreaming needs the application/wasm type, which not every server sends
+  if (res.headers.get("content-type")?.startsWith("application/wasm")) {
+    return WebAssembly.compileStreaming(res);
+  }
+  return WebAssembly.compile(await res.arrayBuffer());
+}
+
 export function detect() {
   const threads =
     globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer !== "undefined";
@@ -40,7 +50,7 @@ export class KittenEngine {
     const n = caps.threads ? (threads ?? defaultThreads()) : 1;
     const useRelaxed = caps.relaxed && relaxed !== false;
     const name = `kitten${n > 1 ? "-mt" : ""}${useRelaxed ? "-relaxed" : ""}.wasm`;
-    const module = await WebAssembly.compileStreaming(fetch(new URL(name, base)));
+    const module = await compile(new URL(name, base));
     const url = new URL("worker.js", base).href;
     const eng = new KittenEngine(new Worker(url, { type: "module" }));
     const info = await eng.#call({ type: "init", module, weights, threads: n, url }, [weights]);
@@ -96,6 +106,11 @@ export class KittenEngine {
       seed: 1,
       reps,
     });
+  }
+
+  /** Selects a tile found earlier by `autotune` (e.g. cached per device). */
+  setTile(tile) {
+    return this.#call({ type: "tile", tile });
   }
 
   terminate() {
