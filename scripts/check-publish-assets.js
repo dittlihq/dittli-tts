@@ -2,11 +2,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const ORT_WASM_ASSETS = [
-  "ort-wasm/ort-wasm-simd-threaded.mjs",
-  "ort-wasm/ort-wasm-simd-threaded.wasm",
-];
-
 const MANIFEST = {
   "tts-core": [
     "src/index.js",
@@ -18,7 +13,13 @@ const MANIFEST = {
     "src/engine.js",
     "src/kitten.js",
     "src/lexicon.js",
-    ...ORT_WASM_ASSETS,
+    "src/pico.js",
+    "engine/worker.js",
+    "engine/kitten.wasm",
+    "engine/kitten-relaxed.wasm",
+    "engine/kitten-mt.wasm",
+    "engine/kitten-mt-relaxed.wasm",
+    "engine/core.js",
   ],
   "tts-en": [
     "src/index.js",
@@ -29,7 +30,7 @@ const MANIFEST = {
     "src/num2words_en.js",
     "src/bart.js",
     "assets/en/metadata.json",
-    "assets/en/model.onnx",
+    "assets/en/model.weights",
     "assets/en/lexicon.json",
     "assets/en/g2p_bart.json",
     "assets/en/g2p_bart.bin",
@@ -45,7 +46,7 @@ const MANIFEST = {
     "src/norm_de.js",
     "src/g2p_de_rules.json",
     "assets/de/metadata.json",
-    "assets/de/model.onnx",
+    "assets/de/model.weights",
     "assets/de/voices/anna.bin",
     "assets/de/voices/mia.bin",
     "assets/de/voices/lukas.bin",
@@ -69,8 +70,7 @@ if (missing.length) {
     `\nIf a model or voice file is missing, rebuild the pack:\n` +
       `  python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data\n` +
       `  python scripts/build_kitten_pack.py de packages/tts-de/assets\n` +
-      `\nIf an ORT WASM asset is missing in tts-core, run:\n` +
-      `  node packages/tts-core/scripts/copy-ort-wasm.js`,
+      `\nIf an engine file is missing in tts-core, run: npm run engine:build`,
   );
   process.exit(1);
 }

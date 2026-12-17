@@ -68,7 +68,7 @@ rm -rf "$CONSUMER/assets"
 mkdir -p "$CONSUMER/assets"
 cp -r "$CONSUMER/node_modules/@dittli/tts-en/assets/en"   "$CONSUMER/assets/en"
 cp -r "$CONSUMER/node_modules/@dittli/tts-de/assets/de"   "$CONSUMER/assets/de"
-cp -r "$CONSUMER/node_modules/@dittli/tts-core/ort-wasm"  "$CONSUMER/assets/ort"
+cp -r "$CONSUMER/node_modules/@dittli/tts-core/engine"    "$CONSUMER/assets/engine"
 
 echo "==> Writing consumer test script"
 cat > "$CONSUMER/run.mjs" <<'NODE'
@@ -90,6 +90,7 @@ globalThis.fetch = async (url, opts) => {
   return {
     ok: true,
     status: 200,
+    headers: new Headers(),
     arrayBuffer: async () =>
       buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
     json: async () => JSON.parse(buf.toString("utf-8")),
@@ -108,6 +109,8 @@ console.log(`[run] text="${text}"`);
 console.log(`[run] assetBase=${assetBase}`);
 
 const tts = new DittliTTS({ language: lang, assetBase, skipWarmup: true });
+await tts.init();
+console.log("[run] engine:", JSON.stringify(tts.runtime()));
 const { samples, sampleRate } = await tts.synthesize(text);
 await tts.dispose();
 

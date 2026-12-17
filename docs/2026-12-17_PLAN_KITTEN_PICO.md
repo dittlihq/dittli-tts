@@ -441,6 +441,25 @@ when synthesising the whole text first. Engine ready in 0.38 s with a cached til
 Open: phone numbers (threads on big.LITTLE, relaxed SIMD on ARM), thread count heuristic (now
 min(4, cores - 1)), wiring the engine into tts-core as the kitten2 backend.
 
+### Release state (2026-12-17): 2.0.0 ready, not published
+
+- tts-core runs kitten2 packs on the engine (worker; threads when isolated;
+  in-process in Node). onnxruntime-web is imported only for VITS packs and
+  its WebAssembly is no longer bundled.
+- Packs ship `model.weights` (int4); `build_kitten_pack.py` writes them and
+  reproduces the committed German assets byte for byte.
+- English engine int4: Whisper-small WER 1.45% on 50 held-out sentences
+  (f32 engine 1.66%; remaining errors are digits vs words). German int4:
+  4.46% on 100.
+- `npm run test:publish` (en and de): tarballs install and synthesise
+  correctly in Node; tts-core 264 KB, tts-de 4.7 MB, tts-en 8.2 MB.
+- Browser end to end through tts-core: threaded build with COOP/COEP
+  (3 threads), single-thread without; `stream()` and `synthesize()` agree.
+
+Still open before `npm publish`: NOTICE attribution for KittenML's
+Kitten TTS 2 Pico (Apache-2.0) in the repository and in the two packs;
+numbers on real phones.
+
 ### Phase 3: make Kitten the default
 
 After a release or two: Kitten packs become default, VITS packs and the

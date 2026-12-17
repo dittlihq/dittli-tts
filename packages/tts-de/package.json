@@ -1,6 +1,6 @@
 {
   "name": "@dittli/tts-de",
-  "version": "0.6.0",
+  "version": "2.0.0",
   "description": "DittliTTS German language pack: Kitten TTS 2 Pico model, voices and rule-based G2P for @dittli/tts-core. Browser-targeted.",
   "type": "module",
   "main": "src/index.js",
@@ -48,6 +48,6 @@
   },
   "homepage": "https://github.com/dittlihq/dittli-tts#readme",
   "peerDependencies": {
-    "@dittli/tts-core": "^0.6.0"
+    "@dittli/tts-core": "^2.0.0"
   }
 }

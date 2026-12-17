@@ -10,23 +10,25 @@
 
 ---
 
-~1.6M parameters · ~3.4 MB ONNX FP16 · 44.1 kHz · runs on CPU
+Speech synthesis computed in the browser: Kitten TTS 2 Pico (KittenML, Apache-2.0) on a
+dependency-free Rust/WebAssembly engine, 4.3 MB of int4 weights per language, 24 kHz, CPU only.
 
-Dittli TTS extends the original TinyTTS with German language support, a full adversarial training pipeline, and a multi-language Node.js runtime.
+Dittli TTS extends the original TinyTTS with German language support, a full adversarial training
+pipeline (Python), and a browser runtime.
 
-## Languages
+## Languages (npm)
 
-| Language | Voice | Status |
-|---|---|---|
-| English | Male (original) | Shipped |
-| German | Thorsten Voice (CC0) | Shipped |
+| Language | Package | Voices | Whisper WER, held-out sentences |
+|---|---|---|---|
+| English | `@dittli/tts-en` | Eleanor, Edith, Otis, Frank | 1.4 % (50 sentences) |
+| German | `@dittli/tts-de` | Anna, Mia, Lukas, Paul | 4.5 % (100 sentences) |
 
 ---
 
 ## Browser (npm)
 
-The npm packages are browser-only ESM. `@dittli/tts-core` is the
-inference engine; install it alongside a language pack:
+The npm packages are browser ESM (they also run in Node, on the calling thread).
+`@dittli/tts-core` is the runtime; install it alongside a language pack:
 
 ```bash
 npm install @dittli/tts-core @dittli/tts-en           # English
@@ -39,28 +41,47 @@ import { DittliTTS } from "@dittli/tts-core";
 import "@dittli/tts-en";  // side-effect register
 
 const tts = new DittliTTS({ language: "en", assetBase: "/tts/" });
-await tts.play("Hello, world!");
+await tts.play("Hello, world!", { speaker: "Eleanor" });
 ```
 
-That's it — `play()` owns the AudioContext, the WAV/Blob/`<audio>`
-dance, and stop/cancellation. To get raw samples instead, call
-`synthesize()` which returns `{ samples: Float32Array, sampleRate: number }`.
+`play()` owns the AudioContext and stop/cancellation. It starts at the first
+run (one or a few sentences, at most 350 phonemes) and schedules each later
+run on the exact sample where the previous one ends plus the usual pause,
+so long texts start quickly and sound the same as one buffer. For raw
+samples call `synthesize()`, which returns `{ samples: Float32Array,
+sampleRate: number }`, or iterate `stream()` to get the runs as they are
+ready.
+
+The engine runs in a Web Worker, so synthesis never blocks the page. It uses
+threads (default `min(4, cores - 1)`, option `threads`) when the page is
+cross-origin isolated, i.e. served with
+
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+and otherwise runs single-threaded; it also picks a fused multiply-add build
+where the browser supports relaxed SIMD. `tts.runtime()` says which build
+runs. On first use per device, `init()` times the engine's kernel variants
+once and remembers the fastest (localStorage).
 
 ### Setup: copy the assets
 
-`assetBase` is a URL prefix that points at where the language assets
-and the ORT WASMs live. The library never tries to load assets via
-`import.meta.url`, so it works under Vite dep pre-bundling, Webpack 5,
-Rollup, and esbuild without any extra plugins.
+`assetBase` is a URL prefix that points at where the language assets live;
+the engine files are looked up at `${assetBase}engine/` (option
+`engineBase`). The library never loads assets via `import.meta.url`, so it
+works under Vite dep pre-bundling, Webpack 5, Rollup, and esbuild without
+any extra plugins.
 
 Copy these directories into your static asset tree once
 (typically `public/tts/`):
 
-| From                                            | To                |
-| ----------------------------------------------- | ----------------- |
-| `node_modules/@dittli/tts-en/assets/en/`        | `public/tts/en/`  |
-| `node_modules/@dittli/tts-de/assets/de/`        | `public/tts/de/`  |
-| `node_modules/@dittli/tts-core/ort-wasm/`       | `public/tts/ort/` |
+| From                                            | To                   |
+| ----------------------------------------------- | -------------------- |
+| `node_modules/@dittli/tts-en/assets/en/`        | `public/tts/en/`     |
+| `node_modules/@dittli/tts-de/assets/de/`        | `public/tts/de/`     |
+| `node_modules/@dittli/tts-core/engine/`         | `public/tts/engine/` |
 
 A `postinstall` script or a Vite static-copy plugin works. See
 [`examples/browser-vite/copy-assets.mjs`](./examples/browser-vite/copy-assets.mjs)
@@ -110,25 +131,14 @@ The German pack also reads all-caps words as words when they can be
 pronounced (NASA, DER GROSSE TAG) and spells the rest (TV, ARD); a spaced
 dash becomes a short pause, like brackets.
 
-### Verbose ORT logging
+### VITS models (custom packs)
 
-By default the library raises ORT's log level to `error`, which drops
-its `[W:onnxruntime:...]` graph-optimisation messages (e.g. "Could not
-find a CPU kernel and hence can't constant fold ...") — ~10 lines of
-non-actionable noise per session. Pass `{ verbose: true }` to keep them.
-
-### Custom ORT asset location
-
-`ortAssetBase` defaults to `${assetBase}ort/`. Override it if your ORT
-WASMs live somewhere else (e.g. a CDN):
-
-```js
-new DittliTTS({
-  language: "en",
-  assetBase: "/tts/",
-  ortAssetBase: "https://cdn.example.com/ort-wasm/",
-});
-```
+Packs whose metadata says `"architecture": "vits"` (models exported by the
+Python package) still run on onnxruntime-web, which is loaded only when such
+a pack is. Serve `ort-wasm-simd-threaded.{mjs,wasm}` from
+`node_modules/onnxruntime-web/dist/` at `ortAssetBase` (default
+`${assetBase}ort/`). `verbose: true` keeps ORT's warnings, which are
+suppressed by default.
 
 For Python / Node-side inference, use the Python package below.
 
@@ -190,8 +200,10 @@ python scripts/train_en.py \
 ## Repository layout
 
 ```
+crates/
+  kitten-engine/        Rust engine for Kitten TTS 2 Pico -> packages/tts-core/engine/
 packages/               npm workspace — three published packages
-  tts-core/             @dittli/tts-core   ONNX inference engine + CLI
+  tts-core/             @dittli/tts-core   runtime: Pico engine (wasm + worker), playback
   tts-en/               @dittli/tts-en     English: Kitten TTS 2 Pico + JS G2P
   tts-de/               @dittli/tts-de     German: Kitten TTS 2 Pico + JS G2P
 src/
@@ -218,12 +230,23 @@ docs/                   training guides, session notes
 
 ## Architecture: Python as source of truth
 
-The npm packs run Kitten TTS 2 Pico (Apache-2.0). Their assets (model,
-fp16 voice tables, metadata) are built from the upstream release:
+The npm packs run Kitten TTS 2 Pico (Apache-2.0). Their assets (int4
+engine weights, fp16 voice tables, metadata) are built from the upstream
+release:
 
 ```bash
 python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
 python scripts/build_kitten_pack.py de packages/tts-de/assets
+```
+
+The engine (`crates/kitten-engine`) is committed as four WebAssembly builds
+in `packages/tts-core/engine/` (single-thread, relaxed SIMD, threaded, both).
+After changing the Rust code, rebuild them and run the reference test:
+
+```bash
+rustup target add wasm32-unknown-unknown && rustup component add rust-src
+npm run engine:build
+npm run engine:test   # set KITTEN_WEIGHTS / KITTEN_REF_DIR for the reference comparison
 ```
 
 The German G2P tables are generated from the Python source of truth:

@@ -29,7 +29,8 @@ async function getInstance(lang) {
   });
   await tts.init();
   currentLang = lang;
-  log(`ready (${lang})`);
+  const rt = tts.runtime();
+  log(`ready (${lang}, ${rt.build}, ${rt.threads} thread${rt.threads > 1 ? "s" : ""})`);
   return tts;
 }
 

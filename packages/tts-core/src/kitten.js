@@ -1,8 +1,9 @@
 /**
- * Kitten TTS 2 (nano / pico) model adapter.
+ * Kitten TTS 2 (nano / pico) model adapter, running on the Pico engine
+ * (Rust/WebAssembly, see crates/kitten-engine and ./pico.js).
  *
- * Graph: `input_ids int64 [1, T]`, `style float32 [1, 256]`,
- * `speed float32 [1]` -> `waveform float32`, `durations int64 [T]`.
+ * Per run the engine takes token ids, a 256-float style vector and the
+ * speed, and returns the waveform and per-token frame durations.
  *
  * Mirrors kittenml 0.9.9 `kittentts2_tiny/model.py` (`_tokens`, `_chunk`,
  * `generate`): tokens are `[0] + ids + [end] + [0]`, the style vector is
@@ -11,7 +12,6 @@
  */
 
 import { _abortError, _resolveAsset } from "./internal.js";
-import { runSession, tensor } from "./ort.js";
 
 const FADE_SAMPLES = 120;
 
@@ -99,6 +99,7 @@ export function postprocessRun(wave, durations, keepStart) {
 export class KittenModel {
   constructor({ meta, pack, assetBase }) {
     this.meta = meta;
+    this.runner = null; // KittenEngine, set by Engine.load
     this.pack = pack;
     this.assetBase = assetBase;
     this._voices = new Map();
@@ -166,7 +167,7 @@ export class KittenModel {
    * plays exactly what `synthesize` returns. `phonemes` lists every run's length up front, which
    * lets a player estimate how far ahead synthesis is.
    */
-  async *stream(session, text, { speaker, speed = 1.0, signal } = {}) {
+  async *stream(text, { speaker, speed = 1.0, signal } = {}) {
     const voice = this.resolveVoice(speaker);
     const table = await this.loadVoice(voice, signal);
     const { chunks } = this.pack.g2p(text, { vocab: this.meta.vocab });
@@ -176,19 +177,15 @@ export class KittenModel {
     for (let i = 0; i < chunks.length; i++) {
       if (signal?.aborted) throw _abortError(signal);
       const ids = phonemesToTokens(chunks[i], this.meta.vocab, this.meta.end_token);
-      const feeds = {
-        input_ids: tensor(
-          "int64",
-          BigInt64Array.from(ids, (v) => BigInt(v)),
-          [1, ids.length],
-        ),
-        style: tensor("float32", this._style(table, ids.length), [1, this.meta.style_dim]),
-        speed: tensor("float32", Float32Array.of(speed), [1]),
-      };
+      // fresh excitation noise per run, as in the reference model
+      const seed = (Math.random() * 0xfffffffe + 1) >>> 0;
       const t0 = performance.now();
-      const out = await runSession(session, feeds, signal);
+      const out = await _abortable(
+        this.runner.synthesize(ids, this._style(table, ids.length), { speed, seed }),
+        signal,
+      );
       yield {
-        samples: postprocessRun(out.waveform.data, out.durations.data, i === 0),
+        samples: postprocessRun(out.wav, out.durations, i === 0),
         sampleRate: rate,
         gap: i > 0 ? gap : 0,
         index: i,
@@ -198,8 +195,8 @@ export class KittenModel {
     }
   }
 
-  async synthesize(session, text, opts = {}) {
-    return concatRuns(this.stream(session, text, opts), this.meta.sample_rate);
+  async synthesize(text, opts = {}) {
+    return concatRuns(this.stream(text, opts), this.meta.sample_rate);
   }
 }
 
@@ -219,4 +216,20 @@ export async function concatRuns(runs, sampleRate) {
     offset += r.samples.length;
   }
   return { samples, sampleRate: parts[0]?.sampleRate ?? sampleRate };
+}
+
+/** The engine cannot stop a run midway; an abort rejects at once and the run's result is dropped. */
+async function _abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) throw _abortError(signal);
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(_abortError(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([promise, aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
 }

@@ -1,5 +1,6 @@
 /**
- * DittliTTS — text-to-speech for the browser via ONNX Runtime Web.
+ * DittliTTS — text-to-speech in the browser, computed locally by a
+ * Rust/WebAssembly engine in a Web Worker.
  *
  *   import { DittliTTS } from "@dittli/tts-core";
  *   import "@dittli/tts-de";  // side-effect registers the German pack
@@ -7,8 +8,8 @@
  *   const tts = new DittliTTS({ language: "de", assetBase: "/tts/" });
  *   await tts.play("Hallo Welt");
  *
- * The consumer copies `node_modules/@dittli/tts-{core,en,de}/assets`
- * (and `tts-core/ort-wasm/`) into one tree at `assetBase`. See README.
+ * The consumer copies `node_modules/@dittli/tts-{en,de}/assets` and
+ * `tts-core/engine/` into one tree at `assetBase`. See README.
  */
 
 import { createAudioContext, playStream } from "./audio.js";
@@ -17,10 +18,10 @@ import {
   _defaultOrtAssetBase,
   _getLanguagePack,
   _normalizeLanguage,
+  _resolveAsset,
   registerLanguagePack,
 } from "./internal.js";
 import { applyLexicon } from "./lexicon.js";
-import { configureOrt } from "./ort.js";
 
 export { AudioContextLockedError, floatToWav } from "./audio.js";
 
@@ -35,6 +36,8 @@ export class DittliTTS {
 
     this._primaryLanguage = _normalizeLanguage(opts.language);
     this._assetBase = opts.assetBase;
+    this._engineBase = opts.engineBase || _resolveAsset(opts.assetBase, "engine/");
+    this._threads = opts.threads;
     this._ortAssetBase = opts.ortAssetBase || _defaultOrtAssetBase(opts.assetBase);
     this._executionProviders = opts.executionProviders || ["wasm"];
     this._verbose = opts.verbose === true;
@@ -56,8 +59,6 @@ export class DittliTTS {
     for (const pack of this._extraPacks) {
       registerLanguagePack(pack);
     }
-
-    configureOrt({ wasmPaths: this._ortAssetBase, verbose: this._verbose });
   }
 
   /**
@@ -84,7 +85,7 @@ export class DittliTTS {
     await this.loadLanguage(this._primaryLanguage);
     if (!this._skipWarmup) {
       try {
-        await this.synthesize("a", { language: this._primaryLanguage });
+        await this._engines.get(this._primaryLanguage).warmup();
       } catch (e) {
         // Warmup failures are non-fatal — the real synthesize() call
         // will surface the same error with the actual input.
@@ -123,7 +124,13 @@ export class DittliTTS {
     const engine = new Engine({
       pack,
       assetBase: this._assetBase,
-      executionProviders: this._executionProviders,
+      engineBase: this._engineBase,
+      threads: this._threads,
+      ort: {
+        wasmPaths: this._ortAssetBase,
+        verbose: this._verbose,
+        executionProviders: this._executionProviders,
+      },
     });
     await engine.load({ signal, onProgress: this._onProgress });
     return engine;
@@ -216,13 +223,27 @@ export class DittliTTS {
     }
   }
 
+  /**
+   * What runs a loaded language: for Kitten packs `{ build, threads, relaxed, isolated }`
+   * (isolated: the page is cross-origin isolated, which threads need); null for VITS packs.
+   */
+  runtime(language) {
+    const lang = _normalizeLanguage(language || this._primaryLanguage);
+    const engine = this._engines.get(lang);
+    if (!engine) throw new Error(`DittliTTS: language "${lang}" is not loaded`);
+    const i = engine.runtime;
+    return i
+      ? { build: i.build, threads: i.threads, relaxed: i.relaxed, isolated: i.isolated }
+      : null;
+  }
+
   /** Stop any current playback without disposing the engine. */
   stop() {
     this._currentPlayController?.abort();
     this._currentPlayController = null;
   }
 
-  /** Release all ORT sessions and close the AudioContext. */
+  /** Stop the engine workers (and any ORT sessions) and close the AudioContext. */
   async dispose() {
     this._disposed = true;
     this.stop();

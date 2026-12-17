@@ -13,29 +13,31 @@ import {
 import cases from "./fixtures/kitten_postprocess.json" with { type: "json" };
 
 const runCalls = [];
+const engineOpts = [];
 
-vi.mock("onnxruntime-web/wasm", () => {
-  class FakeTensor {
-    constructor(type, data, shape) {
-      this.type = type;
-      this.data = data;
-      this.dims = shape;
+vi.mock("../../packages/tts-core/src/pico.js", () => {
+  class FakeEngine {
+    static async create(opts) {
+      engineOpts.push(opts);
+      return new FakeEngine();
     }
+    info = { build: "kitten.wasm", threads: 1, relaxed: false, isolated: false };
+    async synthesize(tokens, style, opts) {
+      runCalls.push({ tokens: Array.from(tokens), style: Array.from(style), ...opts });
+      const t = tokens.length;
+      return {
+        wav: new Float32Array(t * 100).fill(0.5),
+        durations: Uint32Array.from({ length: t }, () => 2),
+        ms: 1,
+      };
+    }
+    async autotune() {
+      return { tile: 2, ms: [] };
+    }
+    async setTile() {}
+    terminate() {}
   }
-  const InferenceSession = {
-    create: vi.fn(async () => ({
-      run: vi.fn(async (feeds) => {
-        runCalls.push(feeds);
-        const t = feeds.input_ids.dims[1];
-        return {
-          waveform: { data: new Float32Array(t * 100).fill(0.5) },
-          durations: { data: BigInt64Array.from({ length: t }, () => 2n) },
-        };
-      }),
-      release: vi.fn(async () => {}),
-    })),
-  };
-  return { InferenceSession, Tensor: FakeTensor, env: { wasm: {} } };
+  return { KittenEngine: FakeEngine };
 });
 
 describe("phonemesToTokens", () => {
@@ -104,7 +106,7 @@ async function readyKitten(g2p) {
   internal.registerLanguagePack({
     language: "kx",
     g2p,
-    assets: { metadata: "kx/metadata.json", model: "kx/model.onnx" },
+    assets: { metadata: "kx/metadata.json", model: "kx/model.weights" },
   });
   const ok = (body) => ({
     ok: true,
@@ -114,7 +116,7 @@ async function readyKitten(g2p) {
   });
   const routes = {
     "/tts/kx/metadata.json": ok(kittenMeta()),
-    "/tts/kx/model.onnx": ok(new Uint8Array([1]).buffer),
+    "/tts/kx/model.weights": ok(new Uint8Array([1]).buffer),
     "/tts/kx/voices/ann.bin": ok(voiceBytes(6, 4, 100)),
     "/tts/kx/voices/bob.bin": ok(voiceBytes(6, 4, 200)),
   };
@@ -134,17 +136,25 @@ describe("DittliTTS with a kitten2 pack", () => {
     const tts = await readyKitten(() => ({ chunks: ["ab"] }));
     const out = await tts.synthesize("x", { speed: 1.25 });
     expect(out.sampleRate).toBe(24000);
-    const feeds = runCalls[0];
-    expect(Array.from(feeds.input_ids.data, Number)).toEqual([0, 43, 44, 10, 0]);
+    const call = runCalls[0];
+    expect(call.tokens).toEqual([0, 43, 44, 10, 0]);
     // 5 tokens -> row 4 of the default voice (Ann, rows filled 100 + row).
-    expect(Array.from(feeds.style.data)).toEqual([104, 104, 104, 104]);
-    expect(Array.from(feeds.speed.data)).toEqual([1.25]);
+    expect(call.style).toEqual([104, 104, 104, 104]);
+    expect(call.speed).toBe(1.25);
+    expect(call.seed).toBeGreaterThan(0);
+    expect(String(engineOpts.at(-1).base)).toBe("/tts/engine/");
+    expect(tts.runtime()).toEqual({
+      build: "kitten.wasm",
+      threads: 1,
+      relaxed: false,
+      isolated: false,
+    });
   });
 
   it("clamps the style row to the last one and selects voices by name", async () => {
     const tts = await readyKitten(() => ({ chunks: ["abababab"] }));
     await tts.synthesize("x", { speaker: "BOB" });
-    expect(Array.from(runCalls[0].style.data)).toEqual([205, 205, 205, 205]);
+    expect(runCalls[0].style).toEqual([205, 205, 205, 205]);
   });
 
   it("joins runs with gap_seconds of silence", async () => {
@@ -195,6 +205,16 @@ describe("DittliTTS with a kitten2 pack", () => {
     tts.setLexicon("kx", null);
     await tts.synthesize("PAW im TV");
     expect(seen).toEqual(["Pa im Fernsehen", "Pa im Glotze", "PAW im TV"]);
+  });
+
+  it("tunes the engine once per build and reuses the cached tile", async () => {
+    localStorage.clear();
+    const tts = await readyKitten(() => ({ chunks: ["a"] }));
+    await tts._engines.get("kx").warmup();
+    expect(localStorage.getItem("dittli-tts:pico-tile:kitten.wasm")).toBe("2");
+    runCalls.length = 0;
+    await tts._engines.get("kx").warmup();
+    expect(runCalls).toHaveLength(1);
   });
 
   it("lists voices", async () => {

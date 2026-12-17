@@ -42,6 +42,9 @@
     "lint:py": "ruff check . && ruff format --check .",
     "lint:migrate": "npx @biomejs/biome migrate --write",
     "g2p:gen": "python scripts/gen_de_rules.py",
+    "engine:build": "bash crates/kitten-engine/build-wasm.sh",
+    "engine:test": "cargo test --release --manifest-path crates/kitten-engine/Cargo.toml",
+    "engine:weights": "python scripts/export_kitten_engine.py",
     "export:onnx": "python -m dittli_tts.inference.export"
   },
   "devDependencies": {

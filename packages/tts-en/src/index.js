@@ -71,7 +71,7 @@ export const enPack = {
   g2p: graphemeToPhonemeEN,
   assets: {
     metadata: `${PREFIX}metadata.json`,
-    model: `${PREFIX}model.onnx`,
+    model: `${PREFIX}model.weights`,
   },
 };
 

@@ -10,20 +10,27 @@ export interface AssetProgressEvent {
 export interface AssetLayout {
   /** Base URL prefix for per-language assets. Trailing "/" is normalized. */
   assetBase: string;
-  /** Separate base for ORT WASMs. Defaults to `${assetBase}ort/`. */
+  /** Directory with the engine files (`tts-core/engine/`). Defaults to `${assetBase}engine/`. */
+  engineBase?: string;
+  /** VITS packs only: base for the ORT WASMs. Defaults to `${assetBase}ort/`. */
   ortAssetBase?: string;
 }
 
 export interface DittliTTSOptions extends AssetLayout {
   /** Primary language. Accepts "de", "de-DE", "en-US", etc. */
   language: LanguageCode;
-  /** Default false. When false, library installs a console.warn filter for [W:onnxruntime] noise. */
+  /**
+   * Engine threads. Used only when the page is cross-origin isolated (COOP/COEP headers);
+   * otherwise the engine runs single-threaded. Default: min(4, cores - 1).
+   */
+  threads?: number;
+  /** VITS packs only. Default false: ORT's warning chatter is suppressed. */
   verbose?: boolean;
-  /** Defaults to ["wasm"]. */
+  /** VITS packs only. Defaults to ["wasm"]. */
   executionProviders?: string[];
   /** Per-asset download progress. */
   onProgress?: (e: AssetProgressEvent) => void;
-  /** Default false. When true, init() skips the kernel-warmup inference. */
+  /** Default false. When true, init() skips the warm-up (and the engine's one-time tile tuning). */
   skipWarmup?: boolean;
   /** Explicit language packs (alternative to side-effect imports). */
   packs?: LanguagePack[];
@@ -40,13 +47,23 @@ export type Lexicon = Record<string, string>;
 export interface SpeakOptions {
   /** Override the instance's primary language for this call. */
   language?: LanguageCode;
-  /** Cancels in-flight asset fetches AND aborts the ORT session.run. */
+  /** Cancels asset fetches and synthesis; a run already computing finishes in the background. */
   signal?: AbortSignal;
   speed?: number;
   /** VITS: speaker name from metadata.spk2id. Kitten: voice key or name, any case. */
   speaker?: string;
   /** Extra custom pronunciations for this call; override the instance's on the same key. */
   lexicon?: Lexicon;
+}
+
+export interface RuntimeInfo {
+  /** Engine build in use, e.g. "kitten-mt-relaxed.wasm". */
+  build: string;
+  threads: number;
+  /** Fused multiply-add (relaxed SIMD) in use. */
+  relaxed: boolean;
+  /** The page is cross-origin isolated; without it the engine runs on one thread. */
+  isolated: boolean;
 }
 
 export interface VoiceInfo {
@@ -151,6 +168,8 @@ export class DittliTTS {
   setLexicon(language: LanguageCode, entries: Lexicon | null): void;
   /** Voices of a loaded language; [] for single-voice packs. */
   voices(language?: LanguageCode): VoiceInfo[];
+  /** How a loaded language runs; null for VITS packs. */
+  runtime(language?: LanguageCode): RuntimeInfo | null;
   stop(): void;
   dispose(): Promise<void>;
 

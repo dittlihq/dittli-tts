@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Canonical smoke check for @dittli/tts-* v0.4.x. Mirrors what a real consumer's build config looks like.",
+  "description": "Canonical smoke check for @dittli/tts-* v2. Mirrors what a real consumer's build config looks like.",
   "scripts": {
     "predev": "node ./copy-assets.mjs",
     "dev": "vite",

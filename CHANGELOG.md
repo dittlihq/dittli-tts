@@ -8,12 +8,29 @@ All notable changes to this project are documented here. The format is based on
 For the narrative behind these releases — decisions, dead ends, and gotchas —
 see [`docs/HISTORY.md`](docs/HISTORY.md).
 
-## [Unreleased]
+## [2.0.0] — unreleased
 
-Planned as 2.0.0 for `@dittli/tts-en` and `@dittli/tts-de` (breaking: different
-model, 24 kHz, new G2P output).
+All three npm packages move to 2.0.0 (breaking: different model, 24 kHz, new
+runtime, new asset layout). Package versions are set; not yet published.
 
 ### Changed
+- **`@dittli/tts-core` runs Kitten packs on its own engine** instead of
+  onnxruntime-web: a dependency-free Rust/WebAssembly port of Kitten TTS 2
+  Pico (`crates/kitten-engine`) in a Web Worker. On the dev machine it is
+  ready about 4x sooner and synthesises about 2x faster than
+  onnxruntime-web, and the download shrinks from 16.5 MB to 4.5 MB per
+  language. Threads when the page is cross-origin isolated (COOP/COEP),
+  else a single-thread build; relaxed SIMD where supported; convolution
+  tiles timed once per device. In Node (no Web Workers) it runs on the
+  calling thread.
+- **Asset layout:** copy `@dittli/tts-core/engine/` to `${assetBase}engine/`
+  (option `engineBase`). Language packs ship `model.weights` (int4 engine
+  weights) instead of `model.onnx`.
+- **`play()` starts at the first run** and schedules later runs
+  sample-accurately, so audio is identical to `synthesize()` but long texts
+  start sooner.
+- **German G2P:** a sentence longer than one run (350 phonemes) is split
+  after its last comma, semicolon or colon before falling back to a word gap.
 - **`@dittli/tts-en` now ships Kitten TTS 2 Pico** (KittenML, Apache-2.0)
   instead of the VITS model: 4 voices (Eleanor, Edith, Otis, Frank), 24 kHz.
   The JS G2P is a port of the Pico training front end (misaki lexicon,
@@ -34,11 +51,19 @@ model, 24 kHz, new G2P output).
 ### Removed
 - `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
   their metadata from `scripts/build_kitten_pack.py`.
+- `@dittli/tts-core/ort-wasm/` and `copy-ort-wasm.js`: the package no longer
+  bundles the 12 MB ORT WebAssembly. VITS packs load onnxruntime-web on
+  demand; serve its `ort-wasm-simd-threaded.{mjs,wasm}` at `ortAssetBase`.
 
 ### Added
 - **`@dittli/tts-core`: `kitten2` model architecture** selected by
   `metadata.architecture`; VITS packs are unchanged. Voices via the existing
   `speaker` option, listed by `DittliTTS.voices()`.
+- **`@dittli/tts-core`: `stream()`** yields each run with its gap as soon as
+  it is ready; `runtime()` reports the engine build, threads and isolation;
+  `threads` and `engineBase` options.
+- **`npm run engine:build` / `engine:test` / `engine:weights`** to rebuild the
+  WebAssembly, run the Rust reference test and export engine weights.
 - **`@dittli/tts-core`: custom pronunciations.** `lexicon` constructor
   option (per language), `setLexicon()`, and a per-call `lexicon`: whole-word,
   case-insensitive text replacements applied before the language pack's G2P.

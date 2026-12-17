@@ -12,11 +12,14 @@ TTS model as both:
 - **Python package** (`src/dittli_tts/`) — full training + inference,
   published to PyPI as `dittli-tts`.
 - **Node packages** (`packages/tts-core`, `packages/tts-en`, `packages/tts-de`) —
-  pure ONNX-runtime inference, published to npm as `@dittli/tts-core`,
-  `@dittli/tts-en`, `@dittli/tts-de`. **The Node package is the canonical
-  deployment target.**
+  browser inference of Kitten TTS 2 Pico on our Rust/WebAssembly engine
+  (`crates/kitten-engine`, built into `packages/tts-core/engine/`), published
+  to npm as `@dittli/tts-core`, `@dittli/tts-en`, `@dittli/tts-de`. VITS packs
+  still run on onnxruntime-web, loaded on demand. **The Node package is the
+  canonical deployment target.**
 
-Two languages: English (original) and German (Thorsten Voice fine-tune).
+Two languages: English and German (npm: Kitten TTS 2 Pico; Python: VITS, the
+German one a Thorsten Voice fine-tune).
 
 ## Layout
 
@@ -34,6 +37,7 @@ Two languages: English (original) and German (Thorsten Voice fine-tune).
 │   │   ├── models/, nn/, alignment/
 │   │   └── text/                    # G2P (english.py, german.py, german_kitten.py) + symbols
 │
+├── crates/kitten-engine/            # Rust engine; `npm run engine:build` -> tts-core/engine/
 ├── packages/                        # npm workspace
 │   ├── tts-core/                    # @dittli/tts-core — engine + CLI
 │   ├── tts-en/                      # @dittli/tts-en  — English: Kitten TTS 2 Pico + JS G2P

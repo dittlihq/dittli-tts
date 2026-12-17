@@ -8,7 +8,7 @@ export const dePack = {
   g2p: graphemeToPhonemeDE,
   assets: {
     metadata: `${PREFIX}metadata.json`,
-    model: `${PREFIX}model.onnx`,
+    model: `${PREFIX}model.weights`,
   },
 };
 

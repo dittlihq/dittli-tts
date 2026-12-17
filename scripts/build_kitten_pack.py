@@ -5,7 +5,7 @@ time only; the npm packages vendor the output and never fetch from
 HuggingFace) and writes them in the layout @dittli/tts-core expects:
 
     <out>/<prefix>/metadata.json     architecture "kitten2", vocab, voices
-    <out>/<prefix>/model.onnx        int4 graph (opset 21)
+    <out>/<prefix>/model.weights     Pico engine weights, int4 (see export_kitten_engine.py)
     <out>/<prefix>/voices/<key>.bin  float16 style table [510, 256]
 
 English additionally gets the G2P data:
@@ -32,6 +32,7 @@ import struct
 import urllib.request
 import zipfile
 
+import export_kitten_engine as engine_export
 import numpy as np
 
 REPO = "https://huggingface.co/KittenML/kitten-tts-2-pico/resolve/main/"
@@ -152,16 +153,20 @@ def main() -> None:
     ap.add_argument("lang")
     ap.add_argument("out")
     ap.add_argument("--prefix", help="asset subdirectory, default <lang>")
-    ap.add_argument("--weights", choices=("int4", "int8"), default="int4")
+    ap.add_argument("--weights", choices=("int4", "int8"), default="int4", help="engine weight precision")
     ap.add_argument("--misaki-data", help="misaki/data directory (English only)")
     args = ap.parse_args()
     lang, prefix = args.lang, args.prefix or args.lang
 
     config = json.loads(fetch("config.json"))
     files = config["languages"][lang]
-    model = files["model_files"][args.weights] if "model_files" in files else files["model_file"]
-    print(f"{lang}: {model}")
-    write(os.path.join(args.out, prefix, "model.onnx"), fetch(model))
+    model = files["weights_file"]
+    print(f"{lang}: {model} -> engine weights, {args.weights}")
+    fetch(model)
+    weights = engine_export.fold(engine_export.read_safetensors(os.path.join(CACHE, model)))
+    tensors, meta = engine_export.export(weights, args.weights)
+    os.makedirs(os.path.join(args.out, prefix), exist_ok=True)
+    engine_export.write_safetensors(os.path.join(args.out, prefix, "model.weights"), tensors, meta)
 
     voices = build_voices(lang, config, prefix, args.out)
     meta = {

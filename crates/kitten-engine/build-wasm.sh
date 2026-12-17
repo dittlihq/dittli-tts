@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the four WebAssembly variants of the engine into dist/:
+# Builds the four WebAssembly variants of the engine into packages/tts-core/engine/:
 #   kitten.wasm            simd128, single thread (works without cross-origin isolation)
 #   kitten-relaxed.wasm    + relaxed SIMD (fused multiply-add where the CPU has it)
 #   kitten-mt.wasm         + threads on shared memory (needs crossOriginIsolated)
@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 T=wasm32-unknown-unknown
-OUT=dist
+OUT=../../packages/tts-core/engine
 mkdir -p "$OUT"
 FEAT=${FEATURES:-}
 

@@ -1,14 +1,20 @@
 /**
- * Per-language `Engine` — owns one ONNX session + its metadata, the
- * resolved language pack, and the inference call.
+ * Per-language `Engine` — owns the model runner + its metadata, the
+ * resolved language pack, and the inference call. Kitten packs run on the
+ * Pico engine (./pico.js); VITS packs on onnxruntime-web, which is only
+ * imported when such a pack loads.
  *
  * `DittliTTS` keeps a `Map<normalizedLang, Engine>` and dispatches
  * `synthesize()` calls to the engine for the requested language.
  */
 
 import { _resolveAsset } from "./internal.js";
-import { KittenModel, validateKittenMetadata } from "./kitten.js";
-import { createSession, releaseSession, runSession, tensor } from "./ort.js";
+import { KittenModel, phonemesToTokens, validateKittenMetadata } from "./kitten.js";
+import { KittenEngine } from "./pico.js";
+
+// language-neutral warm-up text (unknown symbols are skipped)
+const PROBE_PHONEMES = "həlˈoʊ, ðɪs ɪz ɐ ʃˈɔɾt tˈɛst ʊf ðə spˈitʃ ˈɛnʤən.";
+const TILE_KEY = "dittli-tts:pico-tile:";
 
 function _validateMetadata(meta, source) {
   for (const k of ["language", "language_id", "tone_offset", "sample_rate", "symbols"]) {
@@ -48,11 +54,14 @@ function _insertBlanks(arr) {
 }
 
 export class Engine {
-  constructor({ pack, assetBase, executionProviders }) {
+  constructor({ pack, assetBase, engineBase, threads, ort }) {
     this.pack = pack;
     this.assetBase = assetBase;
-    this.executionProviders = executionProviders;
-    this.session = null;
+    this.engineBase = engineBase;
+    this.threads = threads;
+    this.ortOptions = ort || {};
+    this.session = null; // VITS: ORT session
+    this._ort = null;
     this.metadata = null;
     this._symbolSet = null;
     this._kitten = null;
@@ -101,11 +110,20 @@ export class Engine {
       });
     }
 
-    this.session = await createSession(modelBytes, {
-      executionProviders: this.executionProviders,
-    });
-
-    if (this._kitten) await this._kitten.load({ signal });
+    if (this._kitten) {
+      this._kitten.runner = await KittenEngine.create({
+        base: this.engineBase,
+        weights: modelBytes.buffer,
+        threads: this.threads,
+      });
+      await this._kitten.load({ signal });
+    } else {
+      this._ort = await import("./ort.js");
+      this._ort.configureOrt(this.ortOptions);
+      this.session = await this._ort.createSession(modelBytes, {
+        executionProviders: this.ortOptions.executionProviders,
+      });
+    }
 
     if (typeof this.pack.g2p.prepare === "function") {
       await this.pack.g2p.prepare({ assetBase: this.assetBase, signal, onProgress });
@@ -123,12 +141,54 @@ export class Engine {
   }
 
   /** Run-by-run synthesis; see KittenModel.stream. VITS packs yield one run. */
+  /**
+   * Gets the kernels compiled and hot before the first real request. Kitten: times the engine's
+   * convolution tiles once per device and build (cached in localStorage where available).
+   */
+  async warmup() {
+    if (!this._kitten) {
+      await this.synthesize("a");
+      return;
+    }
+    const k = this._kitten;
+    const ids = phonemesToTokens(PROBE_PHONEMES, this.metadata.vocab, this.metadata.end_token);
+    const table = await k.loadVoice(k.resolveVoice(undefined));
+    const style = k._style(table, ids.length);
+    const key = TILE_KEY + k.runner.info.build;
+    let tile = null;
+    try {
+      tile = globalThis.localStorage?.getItem(key) ?? null;
+    } catch {
+      // storage blocked
+    }
+    if (tile !== null && Number.isInteger(+tile)) {
+      await k.runner.setTile(+tile);
+      await k.runner.synthesize(ids, style, { seed: 1 });
+      return;
+    }
+    const { tile: best } = await k.runner.autotune(ids, style, { reps: 1 });
+    try {
+      globalThis.localStorage?.setItem(key, String(best));
+    } catch {
+      // storage blocked
+    }
+  }
+
+  get loaded() {
+    return this._kitten ? this._kitten.runner !== null : this.session !== null;
+  }
+
+  /** Build the engine picked for this browser, e.g. "kitten-mt-relaxed.wasm" (Kitten packs). */
+  get runtime() {
+    return this._kitten?.runner?.info ?? null;
+  }
+
   async *stream(text, opts = {}) {
-    if (!this.session) {
+    if (!this.loaded) {
       throw new Error("Engine.stream called before load()");
     }
     if (this._kitten) {
-      yield* this._kitten.stream(this.session, text, opts);
+      yield* this._kitten.stream(text, opts);
       return;
     }
     const t0 = performance.now();
@@ -144,12 +204,13 @@ export class Engine {
   }
 
   async synthesize(text, { speaker, speed = 1.0, signal } = {}) {
-    if (!this.session) {
+    if (!this.loaded) {
       throw new Error("Engine.synthesize called before load()");
     }
     if (this._kitten) {
-      return this._kitten.synthesize(this.session, text, { speaker, speed, signal });
+      return this._kitten.synthesize(text, { speaker, speed, signal });
     }
+    const { tensor, runSession } = this._ort;
     const meta = this.metadata;
     const spk2id = meta.spk2id || {};
     let sidValue = 0;
@@ -181,7 +242,11 @@ export class Engine {
   }
 
   async dispose() {
-    await releaseSession(this.session);
+    if (this._kitten?.runner) {
+      this._kitten.runner.terminate();
+      this._kitten.runner = null;
+    }
+    if (this.session) await this._ort.releaseSession(this.session);
     this.session = null;
   }
 }

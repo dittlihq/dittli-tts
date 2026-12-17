@@ -1,5 +1,5 @@
 /**
- * Engine tests with mocked onnxruntime-web. Verifies the asset-fetch
+ * VITS-pack Engine tests with mocked onnxruntime-web. Verifies the asset-fetch
  * flow, metadata validation, AbortSignal propagation, and the
  * Promise.race abort behaviour around session.run.
  */
@@ -139,7 +139,7 @@ describe("Engine.load", () => {
       "/base/xx/model.onnx": bytesResponse(new Uint8Array([1, 2, 3, 4])),
     });
 
-    const engine = new Engine({ pack, assetBase: "/base/", executionProviders: ["wasm"] });
+    const engine = new Engine({ pack, assetBase: "/base/", ort: { executionProviders: ["wasm"] } });
     const onProgress = vi.fn();
     await engine.load({ onProgress });
 
@@ -166,7 +166,7 @@ describe("Engine.load", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await expect(engine.load()).rejects.toThrow(/metadata sidecar/);
   });
@@ -181,7 +181,7 @@ describe("Engine.load", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     const controller = new AbortController();
     await engine.load({ signal: controller.signal }).catch(() => {});
@@ -199,7 +199,7 @@ describe("Engine.load", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await expect(engine.load()).rejects.toThrow(/404/);
   });
@@ -215,7 +215,7 @@ describe("Engine.synthesize", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await engine.load();
     const out = await engine.synthesize("hello");
@@ -233,7 +233,7 @@ describe("Engine.synthesize", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await engine.load();
     const controller = new AbortController();
@@ -256,7 +256,7 @@ describe("Engine.synthesize", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await engine.load();
 
@@ -276,7 +276,7 @@ describe("Engine.synthesize", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await engine.load();
     await engine.synthesize("hello", { speaker: "BOB" });
@@ -296,7 +296,7 @@ describe("Engine.dispose", () => {
     const engine = new Engine({
       pack: fakePack(),
       assetBase: "/base/",
-      executionProviders: ["wasm"],
+      ort: { executionProviders: ["wasm"] },
     });
     await engine.load();
     await engine.dispose();

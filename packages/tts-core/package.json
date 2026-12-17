@@ -1,7 +1,7 @@
 {
   "name": "@dittli/tts-core",
-  "version": "0.6.0",
-  "description": "DittliTTS inference engine for the browser — ONNX Runtime Web. Install a language pack (@dittli/tts-en, @dittli/tts-de) alongside this to synthesise speech.",
+  "version": "2.0.0",
+  "description": "DittliTTS speech synthesis for the browser: a small Rust/WebAssembly engine running in a Web Worker (threads when cross-origin isolated). Install a language pack (@dittli/tts-en, @dittli/tts-de) alongside this to synthesise speech.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
@@ -17,25 +17,25 @@
       "import": "./src/internal.js",
       "default": "./src/internal.js"
     },
-    "./ort-wasm/*": "./ort-wasm/*"
+    "./engine/*": "./engine/*"
   },
   "files": [
     "src/**/*.js",
     "src/**/*.d.ts",
-    "ort-wasm/**"
+    "engine/**"
   ],
   "sideEffects": false,
   "scripts": {
-    "prepublishOnly": "node scripts/copy-ort-wasm.js && node ../../scripts/check-publish-assets.js tts-core"
+    "prepublishOnly": "node ../../scripts/check-publish-assets.js tts-core"
   },
   "keywords": [
     "tts",
     "text-to-speech",
     "speech-synthesis",
-    "onnx",
-    "onnxruntime-web",
+    "kitten-tts",
     "browser",
     "webassembly",
+    "web-worker",
     "lightweight",
     "offline-tts"
   ],
