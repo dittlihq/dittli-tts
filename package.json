@@ -42,7 +42,6 @@
     "lint:py": "ruff check . && ruff format --check .",
     "lint:migrate": "npx @biomejs/biome migrate --write",
     "g2p:gen": "python scripts/gen_de_rules.py",
-    "g2p:metadata": "python scripts/gen_metadata.py",
     "export:onnx": "python -m dittli_tts.inference.export"
   },
   "devDependencies": {

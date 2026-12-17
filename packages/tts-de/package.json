@@ -1,7 +1,7 @@
 {
   "name": "@dittli/tts-de",
   "version": "0.6.0",
-  "description": "DittliTTS German language pack — G2P + model metadata for @dittli/tts-core. Browser-targeted.",
+  "description": "DittliTTS German language pack: Kitten TTS 2 Pico model, voices and rule-based G2P for @dittli/tts-core. Browser-targeted.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
@@ -32,6 +32,7 @@
     "german",
     "deutsch",
     "g2p",
+    "kitten-tts",
     "browser",
     "dittli"
   ],

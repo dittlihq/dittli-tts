@@ -173,17 +173,16 @@ python scripts/train_en.py \
 packages/               npm workspace — three published packages
   tts-core/             @dittli/tts-core   ONNX inference engine + CLI
   tts-en/               @dittli/tts-en     English: Kitten TTS 2 Pico + JS G2P
-  tts-de/               @dittli/tts-de     German G2P + model metadata
+  tts-de/               @dittli/tts-de     German: Kitten TTS 2 Pico + JS G2P
 src/
   dittli_tts/           Python package (training + Python inference)
     inference/          ONNX export, engine
     training/           trainer, losses, Modal cloud runner
     data/               dataset loader, preprocessor
-    text/               G2P (English + German), symbol table
+    text/               G2P (English + German, german_kitten for the npm pack), symbol table
     utils/              config, train config, checkpoint tools
 scripts/
-  gen_metadata.py       regenerates the German JSON sidecar from Python config
-  build_kitten_pack.py  builds the English pack assets from Kitten TTS 2 Pico
+  build_kitten_pack.py  builds a language pack's assets from Kitten TTS 2 Pico
   gen_de_rules.py       regenerates German G2P rules JSON from Python source
   finetune_de.py        German fine-tuning entry point
   train_en.py           English from-scratch training entry point
@@ -199,24 +198,18 @@ docs/                   training guides, session notes
 
 ## Architecture: Python as source of truth
 
-**Python owns the config; Node.js consumes generated artifacts.**
+The npm packs run Kitten TTS 2 Pico (Apache-2.0). Their assets (model,
+fp16 voice tables, metadata) are built from the upstream release:
 
-```
-src/dittli_tts/text/symbols.py       ← symbol table (220 symbols)
-src/dittli_tts/utils/config.py       ← model architecture + audio params
-         │
-         ▼  npm run g2p:metadata
-         │  (python scripts/gen_metadata.py)
-         │
-packages/tts-de/assets/de/metadata.json   ← generated
-         │
-         ▼  loaded at runtime by @dittli/tts-core
+```bash
+python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
+python scripts/build_kitten_pack.py de packages/tts-de/assets
 ```
 
-Similarly, the German G2P rules JSON is generated from Python source:
+The German G2P tables are generated from the Python source of truth:
 
 ```
-src/dittli_tts/text/german.py
+src/dittli_tts/text/german_kitten.py
          │
          ▼  npm run g2p:gen
          │  (python scripts/gen_de_rules.py)
@@ -224,14 +217,12 @@ src/dittli_tts/text/german.py
 packages/tts-de/src/g2p_de_rules.json     ← generated
 ```
 
-**If you change symbols, language IDs, audio params, or German G2P rules, run:**
+**If you change German G2P rules, run `npm run g2p:gen`** and then the
+parity test (`tests/parity/test_g2p_de_parity.py`). The JSON is committed:
+it is generated but cheap to regenerate and useful to diff.
 
-```bash
-npm run g2p:metadata   # regenerates both language sidecars
-npm run g2p:gen        # regenerates German G2P rules only
-```
-
-Both are committed — they are generated files but cheap to regenerate and useful to diff.
+`src/dittli_tts/text/german.py` is the separate G2P used for VITS training
+in Python.
 
 ---
 
@@ -277,11 +268,9 @@ npm run lint:fix         # auto-fix where possible
 
 1. Add G2P logic in `src/dittli_tts/text/<lang>.py` and extend `symbols.py` with any new phonemes.
 2. Add the language to `language_id_map` and `language_tone_start_map` in `symbols.py`.
-3. Add the language entry to `scripts/gen_metadata.py` (`targets` dict).
-4. Run `npm run g2p:metadata` to generate the sidecar.
-5. Create `packages/tts-<lang>/` following the structure of `tts-en` or `tts-de`.
-6. Port the G2P logic to JavaScript (`src/g2p_<lang>.js`).
-7. Register it in `packages/tts-<lang>/src/index.js` via `DittliTTS.registerLanguage()`.
+3. Create `packages/tts-<lang>/` following the structure of `tts-en` or `tts-de`.
+4. Port the G2P logic to JavaScript (`src/g2p_<lang>.js`).
+5. Register it in `packages/tts-<lang>/src/index.js` via `DittliTTS.registerLanguage()`.
 
 ### Exporting an ONNX model
 

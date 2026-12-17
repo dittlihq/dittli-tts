@@ -259,10 +259,50 @@ Package size: 15 MB unpacked (model 4.0, lexicon 8.5, BART 1.5, voices
 4 x 0.26). Over the earlier estimate because of the misaki lexicons;
 trimming CMU entries that gold/silver already cover is the next cut.
 
+### German G2P gate (2026-12-17): passes
+
+Pico's German was trained on espeak-ng `de` (misaki `EspeakG2P`, no text
+normalisation, v1 vocab). Option 1 of the plan was taken: a new rule-based
+G2P, `src/dittli_tts/text/german_kitten.py` (source of truth) mirrored by
+`packages/tts-de/src/g2p_de.js` (word tables generated into
+`g2p_de_rules.json`, parity test on 1,000+ words and 206 sentences).
+espeak was run only at development time, as the reference to measure
+against; no espeak data or output ships. `german.py` stays as the VITS
+training G2P.
+
+The rules write espeak's phoneme set: vowel length, stress marks before the
+vowel, schwa / ɜ reduction, r / ɾ / ɐ, final devoicing, prefix splitting,
+a list of common compound heads, derivational suffixes, number words split
+the way espeak reads them, plus a 250-entry hand-written lexicon (function
+words, loanwords).
+
+ASR round trip (Pico de int4, Whisper small, German forced), 100-sentence
+sets written for this; the held-out set was not used for tuning until one
+round of general fixes after its first measurement:
+
+| Phonemes from | Tuning set, Anna | Held-out, Anna | Held-out, Lukas |
+|---|---|---|---|
+| espeak-ng (training reference) | 3.82 % | 4.18 % | 4.32 % |
+| new rules (`german_kitten`) | 3.99 % | 4.18 % | 3.91 % |
+| old `german.py`, symbols mapped | 17.6 % | | |
+
+Phoneme agreement with espeak on the held-out set: 93 % of words identical
+ignoring stress marks (81 % including them), 2.3 % phoneme error rate.
+Most remaining differences are compounds outside the head list, loanword
+stress, and words where espeak itself is wrong (Blumen, Hotel, Fußball).
+Pico output has run-to-run noise (RandomNormalLike), so differences of
+~0.5 points are not meaningful.
+
+End to end in Node (onnxruntime-web WASM, `DittliTTS`): init 2.9 s, about
+0.15 s compute per second of audio, all 4 voices; Whisper transcribes the
+JS output correctly including numbers, "€" and "%".
+
+Known gaps: no general compound splitting (only listed heads), `Str.`
+inside words ("Hauptstr.") not expanded, `„`/`–` dropped as in training.
+
 Open:
 
 - Gate (b) on a real mid-range phone.
-- German: the G2P gate; nothing built yet.
 - NOTICE attribution for KittenML / misaki / the BART G2P (needs approval).
 - BART decode has no KV cache (~55 ms/word in Node); only hit for words
   in neither misaki nor CMU.

@@ -41,9 +41,14 @@ const MANIFEST = {
     "src/index.js",
     "src/index.d.ts",
     "src/g2p_de.js",
+    "src/norm_de.js",
     "src/g2p_de_rules.json",
     "assets/de/metadata.json",
     "assets/de/model.onnx",
+    "assets/de/voices/anna.bin",
+    "assets/de/voices/mia.bin",
+    "assets/de/voices/lukas.bin",
+    "assets/de/voices/paul.bin",
   ],
 };
 
@@ -60,9 +65,9 @@ if (missing.length) {
   console.error(`[${pkg}] cannot publish — ${missing.length} required file(s) missing:`);
   for (const m of missing) console.error(`  - ${m}`);
   console.error(
-    `\nIf an ONNX model is missing, re-export it:\n` +
+    `\nIf a model or voice file is missing, rebuild the pack:\n` +
       `  python scripts/build_kitten_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data\n` +
-      `  python -m dittli_tts.inference.export --checkpoint checkpoints/G_de.pth --lang DE --out packages/tts-de/assets/de/model.onnx\n` +
+      `  python scripts/build_kitten_pack.py de packages/tts-de/assets\n` +
       `\nIf an ORT WASM asset is missing in tts-core, run:\n` +
       `  node packages/tts-core/scripts/copy-ort-wasm.js`,
   );

@@ -32,12 +32,12 @@ Two languages: English (original) and German (Thorsten Voice fine-tune).
 │   │   ├── training/                # trainer.py, losses.py, modal.py
 │   │   ├── data/                    # dataset.py, preprocess.py
 │   │   ├── models/, nn/, alignment/
-│   │   └── text/                    # G2P (english.py, german.py) + symbols
+│   │   └── text/                    # G2P (english.py, german.py, german_kitten.py) + symbols
 │
 ├── packages/                        # npm workspace
 │   ├── tts-core/                    # @dittli/tts-core — engine + CLI
 │   ├── tts-en/                      # @dittli/tts-en  — English: Kitten TTS 2 Pico + JS G2P
-│   └── tts-de/                      # @dittli/tts-de  — German G2P + metadata
+│   └── tts-de/                      # @dittli/tts-de  — German: Kitten TTS 2 Pico + JS G2P
 │
 ├── tools/                           # Python dev tools (app.py, benchmarks)
 ├── scripts/                         # Data prep + codegen utilities
@@ -81,12 +81,14 @@ or commit large binaries to make a test pass.
    tronghieuit`; `NOTICE` and the README's "Original TinyTTS …" lines
    are required by the upstream Apache-2.0 fork. Renaming is fine
    anywhere else.
-2. **Python ↔ JS G2P parity.** `src/dittli_tts/text/german.py` is the
-   source of truth; `packages/tts-de/src/g2p_de.js` mirrors it. Drift is
-   the most common silent training/inference bug in this repo, so
-   `tests/parity/test_g2p_de_parity.py` runs on every `npm test`. If
-   you change either side, run `npm run g2p:gen` to regenerate
+2. **Python ↔ JS G2P parity.** `src/dittli_tts/text/german_kitten.py`
+   is the source of truth for the German npm pack;
+   `packages/tts-de/src/g2p_de.js` mirrors it. Drift is the most common
+   silent inference bug in this repo, so
+   `tests/parity/test_g2p_de_parity.py` runs on every `npm test`. If you
+   change either side, run `npm run g2p:gen` to regenerate
    `packages/tts-de/src/g2p_de_rules.json` and re-run the parity test.
+   (`german.py` is the separate VITS-training G2P.)
 3. **Symbol-table compatibility.** `src/dittli_tts/text/symbols.py`
    defines the language ordering and tone offsets the trained
    checkpoints expect. Adding entries is OK; reordering or deleting

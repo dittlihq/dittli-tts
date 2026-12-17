@@ -10,13 +10,24 @@ see [`docs/HISTORY.md`](docs/HISTORY.md).
 
 ## [Unreleased]
 
-Planned as 2.0.0 for `@dittli/tts-en` (breaking: different model, 24 kHz).
+Planned as 2.0.0 for `@dittli/tts-en` and `@dittli/tts-de` (breaking: different
+model, 24 kHz, new G2P output).
 
 ### Changed
 - **`@dittli/tts-en` now ships Kitten TTS 2 Pico** (KittenML, Apache-2.0)
   instead of the VITS model: 4 voices (Eleanor, Edith, Otis, Frank), 24 kHz.
   The JS G2P is a port of the Pico training front end (misaki lexicon,
   CMUdict, BART fallback, text normalisation); no espeak.
+- **`@dittli/tts-de` now ships Kitten TTS 2 Pico** with 4 voices (Anna, Mia,
+  Lukas, Paul). Pico's German was trained on espeak-ng output; the new
+  rule-based G2P (`german_kitten.py`, mirrored by `g2p_de.js`) writes the
+  same phoneme set (vowel length, stress, schwa, r-variants, prefix /
+  compound / suffix splitting) without espeak. `german.py` stays as the
+  VITS-training G2P.
+
+### Removed
+- `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
+  their metadata from `scripts/build_kitten_pack.py`.
 
 ### Added
 - **`@dittli/tts-core`: `kitten2` model architecture** selected by
