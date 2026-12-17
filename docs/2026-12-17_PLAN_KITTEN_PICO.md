@@ -225,6 +225,46 @@ Observations:
 - Try `optimizedModelFilePath` / pre-optimized ONNX at build time to cut
   session creation.
 
+#### Phase 1 status (2026-12-17)
+
+Done, English:
+
+- `tts-core`: `metadata.architecture: "kitten2"` path (`kitten.js`);
+  VITS packs unchanged. Multi-voice via the existing `speaker` option,
+  `DittliTTS.voices()`. Model-level runs (350 phonemes, 0.15 s gaps) as in
+  kittenml; playback still starts after the whole input is synthesized.
+- `@dittli/tts-kitten-en` with a JS port of the training front end.
+  Parity on a 198-line corpus: 191/196 short lines identical, both long
+  paragraphs identical including the run split; 0.33 % of words differ,
+  all from the rule tagger standing in for spaCy (some are spaCy errors).
+  BART, num2words and tts_norm ports are exact on their test sets.
+- `scripts/build_kitten_pack.py` builds the assets from the Pico repo.
+
+End to end (onnxruntime-web 1.26 WASM in Node, 1 thread, same machine):
+
+| | Pico int4 (`tts-kitten-en`) | VITS (`tts-en`) |
+|---|---|---|
+| init (load + warmup) | 1.6 s | 3.9 s |
+| "Hello there." | 194 ms -> 1.05 s audio | 68 ms -> 1.44 s |
+| 13-word sentence | 479 ms -> 3.65 s (RTF 0.13) | 296 ms -> 5.49 s (RTF 0.05) |
+
+JS and Python `generate()` give the same audio length for the same text
+(87,600 samples), and Whisper base.en transcribes the JS output word for
+word ("Hello there, this is a test of the new voice, running in the
+browser."), same as the Python reference.
+
+Package size: 15 MB unpacked (model 4.0, lexicon 8.5, BART 1.5, voices
+4 x 0.26). Over the earlier estimate because of the misaki lexicons;
+trimming CMU entries that gold/silver already cover is the next cut.
+
+Open:
+
+- Gate (b) on a real mid-range phone.
+- German: the G2P gate; nothing built yet.
+- NOTICE attribution for KittenML / misaki / the BART G2P (needs approval).
+- BART decode has no KV cache (~55 ms/word in Node); only hit for words
+  in neither misaki nor CMU.
+
 ### Phase 2: custom Rust -> WASM engine (experiment)
 
 Motivation: `ort-wasm-simd-threaded.wasm` is 12.4 MB, three times the Pico
