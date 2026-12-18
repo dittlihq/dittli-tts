@@ -38,8 +38,7 @@ jobs:
         with:
           enable-cache: true
 
-      # Only the `lint` dependency group (ruff) — skips the heavy base deps
-      # (torch etc.), which static analysis doesn't need.
+      # Only the `lint` dependency group (ruff); pytest and numpy aren't needed.
       - name: Install ruff
         run: uv sync --only-group lint
 

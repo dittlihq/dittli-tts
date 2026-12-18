@@ -12,8 +12,9 @@ requires-python = ">=3.10"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = []
 
-# scripts/build_pack.py and export_engine_weights.py need numpy;
-# dump_engine_reference.py also needs torch and the upstream Python package (install ad hoc).
+# scripts/build_pack.py and export_engine_weights.py need numpy; the English pack
+# build also reads the `misaki` package's data, and dump_engine_reference.py needs
+# torch and the upstream Python package (all three installed ad hoc, not locked).
 [dependency-groups]
 dev = [
     "numpy",
