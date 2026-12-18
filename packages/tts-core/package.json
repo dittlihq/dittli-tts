@@ -1,7 +1,7 @@
 {
   "name": "@dittli/tts-core",
-  "version": "0.6.0",
-  "description": "DittliTTS inference engine for the browser — ONNX Runtime Web. Install a language pack (@dittli/tts-en, @dittli/tts-de) alongside this to synthesise speech.",
+  "version": "2.0.0-rc.1",
+  "description": "DittliTTS speech synthesis for the browser: a small Rust/WebAssembly engine running in a Web Worker (threads when cross-origin isolated). Install a language pack (@dittli/tts-en, @dittli/tts-de) alongside this to synthesise speech.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
@@ -17,25 +17,34 @@
       "import": "./src/internal.js",
       "default": "./src/internal.js"
     },
-    "./ort-wasm/*": "./ort-wasm/*"
+    "./vite": {
+      "types": "./tools/vite.d.ts",
+      "default": "./tools/vite.js"
+    },
+    "./engine/*": "./engine/*"
+  },
+  "bin": {
+    "dittli-tts-assets": "tools/cli.js"
   },
   "files": [
     "src/**/*.js",
     "src/**/*.d.ts",
-    "ort-wasm/**"
+    "engine/**",
+    "tools/**",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": false,
   "scripts": {
-    "prepublishOnly": "node scripts/copy-ort-wasm.js && node ../../scripts/check-publish-assets.js tts-core"
+    "prepack": "node ../../scripts/check-publish-assets.js tts-core"
   },
   "keywords": [
     "tts",
     "text-to-speech",
     "speech-synthesis",
-    "onnx",
-    "onnxruntime-web",
     "browser",
     "webassembly",
+    "web-worker",
     "lightweight",
     "offline-tts"
   ],
@@ -49,8 +58,5 @@
   "bugs": {
     "url": "https://github.com/dittlihq/dittli-tts/issues"
   },
-  "homepage": "https://github.com/dittlihq/dittli-tts#readme",
-  "dependencies": {
-    "onnxruntime-web": "^1.26.0"
-  }
+  "homepage": "https://github.com/dittlihq/dittli-tts#readme"
 }

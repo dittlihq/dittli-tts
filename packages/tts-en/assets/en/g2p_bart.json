@@ -1,0 +1,221 @@
+{
+  "config": {
+    "d_model": 128,
+    "encoder_layers": 1,
+    "decoder_layers": 1,
+    "encoder_attention_heads": 1,
+    "decoder_attention_heads": 1,
+    "max_position_embeddings": 64,
+    "grapheme_chars": "____AIOWYbdfhijklmnpstuvwz'-.BCDEFGHJKLMNPQRSTUVXZacegoqrxy",
+    "phoneme_chars": "____AIOWYbdfhijklmnpstuvwzæðŋɑɔəɛɜɡɪɹɾʃʊʌʒʔʤʧˈˌθᵊᵻ",
+    "bos_token_id": 1,
+    "eos_token_id": 2,
+    "decoder_start_token_id": 1,
+    "pad_token_id": 0,
+    "scale_embedding": false,
+    "activation_function": "gelu"
+  },
+  "dtype": "float16",
+  "tensors": {
+    "final_logits_bias": {
+      "shape": [1, 63],
+      "offset": 0
+    },
+    "model.decoder.embed_positions.weight": {
+      "shape": [66, 128],
+      "offset": 63
+    },
+    "model.decoder.layernorm_embedding.bias": {
+      "shape": [128],
+      "offset": 8511
+    },
+    "model.decoder.layernorm_embedding.weight": {
+      "shape": [128],
+      "offset": 8639
+    },
+    "model.decoder.layers.0.encoder_attn.k_proj.bias": {
+      "shape": [128],
+      "offset": 8767
+    },
+    "model.decoder.layers.0.encoder_attn.k_proj.weight": {
+      "shape": [128, 128],
+      "offset": 8895
+    },
+    "model.decoder.layers.0.encoder_attn.out_proj.bias": {
+      "shape": [128],
+      "offset": 25279
+    },
+    "model.decoder.layers.0.encoder_attn.out_proj.weight": {
+      "shape": [128, 128],
+      "offset": 25407
+    },
+    "model.decoder.layers.0.encoder_attn.q_proj.bias": {
+      "shape": [128],
+      "offset": 41791
+    },
+    "model.decoder.layers.0.encoder_attn.q_proj.weight": {
+      "shape": [128, 128],
+      "offset": 41919
+    },
+    "model.decoder.layers.0.encoder_attn.v_proj.bias": {
+      "shape": [128],
+      "offset": 58303
+    },
+    "model.decoder.layers.0.encoder_attn.v_proj.weight": {
+      "shape": [128, 128],
+      "offset": 58431
+    },
+    "model.decoder.layers.0.encoder_attn_layer_norm.bias": {
+      "shape": [128],
+      "offset": 74815
+    },
+    "model.decoder.layers.0.encoder_attn_layer_norm.weight": {
+      "shape": [128],
+      "offset": 74943
+    },
+    "model.decoder.layers.0.fc1.bias": {
+      "shape": [1024],
+      "offset": 75071
+    },
+    "model.decoder.layers.0.fc1.weight": {
+      "shape": [1024, 128],
+      "offset": 76095
+    },
+    "model.decoder.layers.0.fc2.bias": {
+      "shape": [128],
+      "offset": 207167
+    },
+    "model.decoder.layers.0.fc2.weight": {
+      "shape": [128, 1024],
+      "offset": 207295
+    },
+    "model.decoder.layers.0.final_layer_norm.bias": {
+      "shape": [128],
+      "offset": 338367
+    },
+    "model.decoder.layers.0.final_layer_norm.weight": {
+      "shape": [128],
+      "offset": 338495
+    },
+    "model.decoder.layers.0.self_attn.k_proj.bias": {
+      "shape": [128],
+      "offset": 338623
+    },
+    "model.decoder.layers.0.self_attn.k_proj.weight": {
+      "shape": [128, 128],
+      "offset": 338751
+    },
+    "model.decoder.layers.0.self_attn.out_proj.bias": {
+      "shape": [128],
+      "offset": 355135
+    },
+    "model.decoder.layers.0.self_attn.out_proj.weight": {
+      "shape": [128, 128],
+      "offset": 355263
+    },
+    "model.decoder.layers.0.self_attn.q_proj.bias": {
+      "shape": [128],
+      "offset": 371647
+    },
+    "model.decoder.layers.0.self_attn.q_proj.weight": {
+      "shape": [128, 128],
+      "offset": 371775
+    },
+    "model.decoder.layers.0.self_attn.v_proj.bias": {
+      "shape": [128],
+      "offset": 388159
+    },
+    "model.decoder.layers.0.self_attn.v_proj.weight": {
+      "shape": [128, 128],
+      "offset": 388287
+    },
+    "model.decoder.layers.0.self_attn_layer_norm.bias": {
+      "shape": [128],
+      "offset": 404671
+    },
+    "model.decoder.layers.0.self_attn_layer_norm.weight": {
+      "shape": [128],
+      "offset": 404799
+    },
+    "model.encoder.embed_positions.weight": {
+      "shape": [66, 128],
+      "offset": 404927
+    },
+    "model.encoder.layernorm_embedding.bias": {
+      "shape": [128],
+      "offset": 413375
+    },
+    "model.encoder.layernorm_embedding.weight": {
+      "shape": [128],
+      "offset": 413503
+    },
+    "model.encoder.layers.0.fc1.bias": {
+      "shape": [1024],
+      "offset": 413631
+    },
+    "model.encoder.layers.0.fc1.weight": {
+      "shape": [1024, 128],
+      "offset": 414655
+    },
+    "model.encoder.layers.0.fc2.bias": {
+      "shape": [128],
+      "offset": 545727
+    },
+    "model.encoder.layers.0.fc2.weight": {
+      "shape": [128, 1024],
+      "offset": 545855
+    },
+    "model.encoder.layers.0.final_layer_norm.bias": {
+      "shape": [128],
+      "offset": 676927
+    },
+    "model.encoder.layers.0.final_layer_norm.weight": {
+      "shape": [128],
+      "offset": 677055
+    },
+    "model.encoder.layers.0.self_attn.k_proj.bias": {
+      "shape": [128],
+      "offset": 677183
+    },
+    "model.encoder.layers.0.self_attn.k_proj.weight": {
+      "shape": [128, 128],
+      "offset": 677311
+    },
+    "model.encoder.layers.0.self_attn.out_proj.bias": {
+      "shape": [128],
+      "offset": 693695
+    },
+    "model.encoder.layers.0.self_attn.out_proj.weight": {
+      "shape": [128, 128],
+      "offset": 693823
+    },
+    "model.encoder.layers.0.self_attn.q_proj.bias": {
+      "shape": [128],
+      "offset": 710207
+    },
+    "model.encoder.layers.0.self_attn.q_proj.weight": {
+      "shape": [128, 128],
+      "offset": 710335
+    },
+    "model.encoder.layers.0.self_attn.v_proj.bias": {
+      "shape": [128],
+      "offset": 726719
+    },
+    "model.encoder.layers.0.self_attn.v_proj.weight": {
+      "shape": [128, 128],
+      "offset": 726847
+    },
+    "model.encoder.layers.0.self_attn_layer_norm.bias": {
+      "shape": [128],
+      "offset": 743231
+    },
+    "model.encoder.layers.0.self_attn_layer_norm.weight": {
+      "shape": [128],
+      "offset": 743359
+    },
+    "model.shared.weight": {
+      "shape": [63, 128],
+      "offset": 743487
+    }
+  }
+}

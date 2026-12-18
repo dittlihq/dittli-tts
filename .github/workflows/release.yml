@@ -5,11 +5,16 @@ name: Release (npm)
 #
 # The tagged commit must already carry the matching version in all three
 # packages/*/package.json files — the "Verify" step fails the run otherwise.
-# Release flow (from an up-to-date develop):
+# Release flow (from an up-to-date main):
 #
 #   # bump the three packages + CHANGELOG, commit, then:
 #   git tag v0.6.0
 #   git push origin v0.6.0
+#
+# A prerelease version (anything with a "-", e.g. 2.0.0-rc.1) is published
+# under the npm dist-tag "next", so `npm install` keeps getting the last
+# stable release; its GitHub Release is marked as a prerelease and takes its
+# notes from the CHANGELOG section of the final version (## [2.0.0]).
 #
 # One-time setup:
 #   1. On npmjs.com, for EACH package (@dittli/tts-core, tts-en, tts-de):
@@ -43,8 +48,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The full test workflow (JS, Python, engine rebuild, packed tarballs) runs
+  # before the publish job asks for approval.
+  checks:
+    uses: ./.github/workflows/test.yml
+
   publish:
     name: Publish to npm
+    needs: checks
     runs-on: ubuntu-latest
 
     # Gate the publish behind a protected environment that requires a reviewer
@@ -82,32 +93,36 @@ jobs:
             fi
           done
           echo "All three packages are at $tag."
-
-      - name: Run JS tests
-        run: npm run test:js
+          # npm dist-tag for the publish steps below
+          case "$tag" in
+            *-*) echo "DIST_TAG=next" >> "$GITHUB_ENV" ;;
+            *) echo "DIST_TAG=latest" >> "$GITHUB_ENV" ;;
+          esac
 
       # Publish tts-core first: the language packs peer-depend on it. With
       # Trusted Publishing no token is passed — npm authenticates via the OIDC
       # id-token and attaches provenance automatically. --access public is
       # required for the scoped @dittli/* names on a first publish. Each publish
-      # runs that package's prepublishOnly hook (copy ORT WASM + asset check).
+      # runs that package's prepack hook (asset + LICENSE/NOTICE check).
       - name: Publish @dittli/tts-core
-        run: npm publish --workspace=@dittli/tts-core --access public
+        run: npm publish --workspace=@dittli/tts-core --access public --tag "$DIST_TAG"
 
       - name: Publish @dittli/tts-en
-        run: npm publish --workspace=@dittli/tts-en --access public
+        run: npm publish --workspace=@dittli/tts-en --access public --tag "$DIST_TAG"
 
       - name: Publish @dittli/tts-de
-        run: npm publish --workspace=@dittli/tts-de --access public
+        run: npm publish --workspace=@dittli/tts-de --access public --tag "$DIST_TAG"
 
       # Create the GitHub Release only after all three packages published.
       # Notes come from the matching CHANGELOG.md section (everything between
-      # this version's "## [x.y.z]" heading and the next "## " heading).
+      # the "## [x.y.z]" heading and the next "## " heading); a prerelease
+      # uses its final version's section.
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
+          version="${version%%-*}"
           notes="$(awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { grab = 1; next }
             grab && /^## / { exit }
@@ -116,4 +131,6 @@ jobs:
           if [ -z "$notes" ]; then
             notes="Release $GITHUB_REF_NAME"
           fi
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$notes"
+          prerelease=()
+          if [ "$DIST_TAG" = next ]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$notes" "${prerelease[@]}"

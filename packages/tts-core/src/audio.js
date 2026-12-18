@@ -2,7 +2,7 @@
  * Audio helpers: float samples → WAV bytes, and direct playback via
  * Web Audio API.
  *
- * The `DittliTTS` instance owns the `AudioContext` — `playSamples`
+ * The `DittliTTS` instance owns the `AudioContext` — `playStream`
  * takes one as a parameter rather than constructing its own, so that
  * test environments and multi-instance apps don't get a stray context
  * per `play()` call.
@@ -81,63 +81,95 @@ export function createAudioContext() {
 }
 
 /**
- * Play `samples` through `audioContext`. Resolves when playback ends
- * or `signal` aborts. The returned cleanup is internal: this owns the
- * `AudioBufferSourceNode` for the duration of the call.
+ * Seconds to hold back the first run so that, at the synthesis speed measured on it, every later
+ * run is ready before its turn. Run lengths are estimated from phoneme counts.
  */
-export async function playSamples({ samples, sampleRate, audioContext, signal }) {
-  if (!audioContext) {
-    throw new Error("playSamples requires an audioContext");
+export function startDelay(first, margin = 1.25) {
+  const secs = first.samples.length / first.sampleRate;
+  if (first.phonemes.length < 2 || secs <= 0) return 0;
+  const perPhoneme = secs / first.phonemes[0];
+  const rtf = (first.ms / 1000 / secs) * margin;
+  const gap = (first.gap || 0) / first.sampleRate || 0.15;
+  let synth = 0; // synthesis time from now until run k is ready
+  let played = secs; // audio before run k starts, counted from the first sample
+  let delay = 0;
+  for (let k = 1; k < first.phonemes.length; k++) {
+    const a = first.phonemes[k] * perPhoneme;
+    synth += rtf * a;
+    played += gap;
+    delay = Math.max(delay, synth - played);
+    played += a;
   }
-  if (signal?.aborted) throw _abortError(signal);
+  return delay;
+}
 
-  // Resolve the autoplay-policy lock before starting the source, otherwise
-  // the first scheduled buffer can play silent or with a clipped onset.
+/**
+ * Plays an async iterable of runs (`{ samples, sampleRate, gap, phonemes, ms }`) back to back,
+ * each one starting on the exact sample where the previous run plus its gap ends, so the result
+ * sounds the same as playing the joined buffer. Playback starts with the first run; if a later run
+ * is late anyway, it starts as soon as it arrives (a longer pause, never a cut).
+ */
+export async function playStream({ runs, audioContext, signal }) {
+  if (!audioContext) throw new Error("playStream requires an audioContext");
+  if (signal?.aborted) throw _abortError(signal);
   if (audioContext.state === "suspended") {
     try {
       await audioContext.resume();
     } catch {
-      // resume failed; let start() surface a more specific error if it can
+      // let start() report it
     }
   }
-  if (signal?.aborted) throw _abortError(signal);
-
-  return await new Promise((resolve, reject) => {
-    const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
-    buffer.getChannelData(0).set(samples);
-
-    const source = audioContext.createBufferSource();
-    source.buffer = buffer;
-    source.connect(audioContext.destination);
-
-    // Hoisted so settle() can reference it even if onended fires
-    // synchronously during start() (zero-length buffer, some browsers).
-    let onAbort;
-    let settled = false;
-    const settle = (fn, value) => {
-      if (settled) return;
-      settled = true;
-      if (signal && onAbort) signal.removeEventListener("abort", onAbort);
+  const sources = [];
+  const stopAll = () => {
+    for (const s of sources) {
       try {
-        source.disconnect();
-      } catch {
-        // already disconnected
-      }
-      fn(value);
-    };
-
-    source.onended = () => settle(resolve);
-
-    onAbort = () => {
-      try {
-        source.stop();
+        s.stop();
+        s.disconnect();
       } catch {
         // already stopped
       }
-      settle(reject, _abortError(signal));
-    };
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
-
-    source.start();
-  });
+    }
+  };
+  signal?.addEventListener("abort", stopAll, { once: true });
+  try {
+    let at = 0; // context time where the next run's gap begins
+    let ended;
+    for await (const run of runs) {
+      if (signal?.aborted) throw _abortError(signal);
+      const buffer = audioContext.createBuffer(1, Math.max(1, run.samples.length), run.sampleRate);
+      buffer.getChannelData(0).set(run.samples);
+      const src = audioContext.createBufferSource();
+      src.buffer = buffer;
+      src.connect(audioContext.destination);
+      const now = audioContext.currentTime;
+      let when;
+      if (run.index === 0) {
+        // a little lead so the first buffer is not clipped by output latency
+        when = now + 0.02 + startDelay(run);
+      } else {
+        when = Math.max(at + run.gap / run.sampleRate, now + 0.02);
+      }
+      ended = new Promise((resolve) => {
+        src.onended = resolve;
+      });
+      src.start(when);
+      at = when + run.samples.length / run.sampleRate;
+      sources.push(src);
+    }
+    if (!ended) return;
+    await new Promise((resolve, reject) => {
+      ended.then(resolve);
+      if (signal?.aborted) reject(_abortError(signal));
+      signal?.addEventListener("abort", () => reject(_abortError(signal)), { once: true });
+    });
+  } finally {
+    signal?.removeEventListener("abort", stopAll);
+    for (const s of sources) {
+      try {
+        s.disconnect();
+      } catch {
+        // already disconnected
+      }
+    }
+  }
 }

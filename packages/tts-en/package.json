@@ -1,7 +1,7 @@
 {
   "name": "@dittli/tts-en",
-  "version": "0.6.0",
-  "description": "DittliTTS English language pack — G2P + model metadata for @dittli/tts-core. Browser-targeted.",
+  "version": "2.0.0-rc.1",
+  "description": "DittliTTS English language pack: model (Apache-2.0, see NOTICE), 4 voices, 24 kHz, with a JS G2P (misaki lexicon + CMUdict + BART fallback). Browser-targeted.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
@@ -18,13 +18,15 @@
     "src/**/*.js",
     "src/**/*.d.ts",
     "src/**/*.json",
-    "assets/**"
+    "assets/**",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": [
     "./src/index.js"
   ],
   "scripts": {
-    "prepublishOnly": "node ../../scripts/check-publish-assets.js tts-en"
+    "prepack": "node ../../scripts/check-publish-assets.js tts-en"
   },
   "keywords": [
     "tts",
@@ -46,6 +48,6 @@
   },
   "homepage": "https://github.com/dittlihq/dittli-tts#readme",
   "peerDependencies": {
-    "@dittli/tts-core": "^0.6.0"
+    "@dittli/tts-core": "^2.0.0-rc.1"
   }
 }

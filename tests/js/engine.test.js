@@ -1,154 +1,56 @@
 /**
- * Engine tests with mocked onnxruntime-web. Verifies the asset-fetch
- * flow, metadata validation, AbortSignal propagation, and the
- * Promise.race abort behaviour around session.run.
+ * Engine tests with a mocked WebAssembly engine: asset-fetch flow, metadata
+ * validation, AbortSignal propagation, abort during a run, and dispose.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fake, installFetch, packAssets, packMeta, packRoutes, resetFake } from "./fake-engine.js";
 
-vi.mock("onnxruntime-web/wasm", () => {
-  const calls = { create: [], run: [], release: [] };
-  let pending = null;
+vi.mock("../../packages/tts-core/src/runner.js", () => import("./fake-engine.js"));
 
-  class FakeTensor {
-    constructor(type, data, shape) {
-      this.type = type;
-      this.data = data;
-      this.dims = shape;
-    }
-  }
-
-  const InferenceSession = {
-    create: vi.fn(async (bytes, opts) => {
-      calls.create.push({ bytes, opts });
-      return {
-        run: vi.fn(async (feeds) => {
-          calls.run.push(feeds);
-          if (pending) {
-            await pending;
-          }
-          // Return 16 samples of silence as the "audio" output.
-          return { audio: { data: new Float32Array(16) } };
-        }),
-        release: vi.fn(async () => {
-          calls.release.push(true);
-        }),
-      };
-    }),
-  };
-
-  return {
-    InferenceSession,
-    Tensor: FakeTensor,
-    env: { wasm: { wasmPaths: undefined } },
-    __calls: calls,
-    __stall(promise) {
-      pending = promise;
-    },
-    __reset() {
-      pending = null;
-      calls.create.length = 0;
-      calls.run.length = 0;
-      calls.release.length = 0;
-    },
-  };
-});
-
-const TEXT_DECODER = new TextDecoder();
-
-function makeMeta(overrides = {}) {
-  return {
-    language: "xx",
-    language_id: 0,
-    tone_offset: 0,
-    sample_rate: 16000,
-    symbols: ["_", "a", "b", "UNK"],
-    spk2id: {},
-    ...overrides,
-  };
-}
-
-function installFetch(routes) {
-  globalThis.fetch = vi.fn(async (url, opts) => {
-    const key = String(url);
-    if (!(key in routes)) {
-      throw new Error(`unexpected fetch: ${key}`);
-    }
-    const entry = routes[key];
-    if (opts?.signal?.aborted) {
-      const err = new Error("aborted");
-      err.name = "AbortError";
-      throw err;
-    }
-    if (typeof entry === "function") return entry(opts);
-    if (entry instanceof Error) throw entry;
-    return entry;
-  });
-}
-
-function jsonResponse(obj) {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => obj,
-    arrayBuffer: async () => new TextEncoder().encode(JSON.stringify(obj)).buffer,
-  };
-}
-
-function bytesResponse(bytes) {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => JSON.parse(TEXT_DECODER.decode(bytes)),
-    arrayBuffer: async () =>
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-  };
-}
+const routes = (meta = packMeta("xx")) => packRoutes("xx", meta, "/base/");
 
 function fakePack(opts = {}) {
   return {
-    language: opts.language || "xx",
+    language: "xx",
     g2p: Object.assign(
-      vi.fn((_text, _o) => ({ phones: ["a", "b"], tones: [0, 0] })),
+      vi.fn(() => ({ chunks: ["ab"] })),
       { prepare: opts.prepare },
     ),
-    assets: {
-      metadata: `${opts.language || "xx"}/metadata.json`,
-      model: `${opts.language || "xx"}/model.onnx`,
-    },
+    assets: packAssets("xx"),
   };
 }
 
-beforeEach(async () => {
-  const ort = await import("onnxruntime-web/wasm");
-  ort.__reset();
-});
+async function newEngine(pack = fakePack()) {
+  const { Engine } = await import("../../packages/tts-core/src/engine.js");
+  return new Engine({ pack, assetBase: "/base/", engineBase: "/base/engine/" });
+}
+
+beforeEach(resetFake);
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("Engine.load", () => {
-  it("fetches metadata + model, then calls pack.g2p.prepare", async () => {
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
+  it("fetches metadata, model and default voice, then calls pack.g2p.prepare", async () => {
     const prepare = vi.fn(async () => {});
-    const pack = fakePack({ language: "xx", prepare });
-
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse(makeMeta()),
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1, 2, 3, 4])),
-    });
-
-    const engine = new Engine({ pack, assetBase: "/base/", executionProviders: ["wasm"] });
+    installFetch(routes());
+    const e = await newEngine(fakePack({ prepare }));
     const onProgress = vi.fn();
-    await engine.load({ onProgress });
+    await e.load({ onProgress });
 
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(globalThis.fetch.mock.calls.map((c) => String(c[0])).sort()).toEqual([
+      "/base/xx/metadata.json",
+      "/base/xx/model.weights",
+      "/base/xx/voices/ann.bin",
+    ]);
+    expect(fake.created[0].base).toBe("/base/engine/");
     expect(prepare).toHaveBeenCalledWith(
       expect.objectContaining({ assetBase: "/base/", onProgress }),
     );
-    expect(engine.metadata.language).toBe("xx");
-    expect(engine.session).not.toBeNull();
+    expect(e.loaded).toBe(true);
+    expect(e.runtime.build).toBe("dittli.wasm");
     expect(onProgress).toHaveBeenCalledWith(
       expect.objectContaining({ asset: "metadata", language: "xx" }),
     );
@@ -158,149 +60,147 @@ describe("Engine.load", () => {
   });
 
   it("throws when metadata is missing required fields", async () => {
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse({ language: "xx" }), // missing other fields
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1])),
-    });
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
-    await expect(engine.load()).rejects.toThrow(/metadata sidecar/);
+    installFetch(routes({ architecture: "dittli2", language: "xx" }));
+    const e = await newEngine();
+    await expect(e.load()).rejects.toThrow(/metadata sidecar/);
+  });
+
+  it("rejects other architectures", async () => {
+    installFetch(routes({ language: "xx", symbols: [] }));
+    const e = await newEngine();
+    await expect(e.load()).rejects.toThrow(/Unsupported model architecture/);
   });
 
   it("propagates AbortSignal to fetch", async () => {
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    const seenSignals = [];
+    const seen = [];
     globalThis.fetch = vi.fn(async (_url, opts) => {
-      seenSignals.push(opts?.signal);
-      return jsonResponse(makeMeta());
+      seen.push(opts?.signal);
+      throw new Error("stop");
     });
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
+    const e = await newEngine();
     const controller = new AbortController();
-    await engine.load({ signal: controller.signal }).catch(() => {});
-    expect(seenSignals[0]).toBe(controller.signal);
+    await e.load({ signal: controller.signal }).catch(() => {});
+    expect(seen[0]).toBe(controller.signal);
+  });
+
+  it("stops the engine when a later load step fails", async () => {
+    const r = routes();
+    r["/base/xx/voices/ann.bin"] = { ok: false, status: 404 };
+    installFetch(r);
+    const e = await newEngine();
+    await expect(e.load()).rejects.toThrow(/404/);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fake.terminated).toBe(1);
+    expect(e.loaded).toBe(false);
   });
 
   it("surfaces a non-OK fetch as an error", async () => {
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    globalThis.fetch = vi.fn(async () => ({
-      ok: false,
-      status: 404,
-      json: async () => ({}),
-      arrayBuffer: async () => new ArrayBuffer(0),
-    }));
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
-    await expect(engine.load()).rejects.toThrow(/404/);
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 404 }));
+    const e = await newEngine();
+    await expect(e.load()).rejects.toThrow(/404/);
   });
 });
 
 describe("Engine.synthesize", () => {
   it("returns float samples + sample rate", async () => {
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse(makeMeta({ sample_rate: 22050 })),
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1])),
-    });
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
-    await engine.load();
-    const out = await engine.synthesize("hello");
-    expect(out.sampleRate).toBe(22050);
+    installFetch(routes());
+    const e = await newEngine();
+    await e.load();
+    const out = await e.synthesize("hello");
+    expect(out.sampleRate).toBe(24000);
     expect(out.samples).toBeInstanceOf(Float32Array);
-    expect(out.samples.length).toBe(16);
+    expect(fake.runs[0].tokens).toEqual([0, 43, 44, 10, 0]);
   });
 
-  it("rejects synchronously on already-aborted signal", async () => {
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse(makeMeta()),
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1])),
-    });
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
-    await engine.load();
+  it("throws before load()", async () => {
+    const e = await newEngine();
+    await expect(e.synthesize("a")).rejects.toThrow(/before load/);
+  });
+
+  it("rejects on an already-aborted signal", async () => {
+    installFetch(routes());
+    const e = await newEngine();
+    await e.load();
     const controller = new AbortController();
     controller.abort();
-    await expect(engine.synthesize("a", { signal: controller.signal })).rejects.toMatchObject({
+    await expect(e.synthesize("a", { signal: controller.signal })).rejects.toMatchObject({
       name: "AbortError",
     });
   });
 
-  it("aborts an in-flight session.run via Promise.race", async () => {
-    const ort = await import("onnxruntime-web/wasm");
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse(makeMeta()),
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1])),
-    });
-    // Stall session.run forever so the abort wins the race.
-    ort.__stall(new Promise(() => {}));
-
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
-    await engine.load();
-
+  it("rejects at once when aborted during a run", async () => {
+    installFetch(routes());
+    const e = await newEngine();
+    await e.load();
+    fake.stall = new Promise(() => {});
     const controller = new AbortController();
-    const promise = engine.synthesize("a", { signal: controller.signal });
-    queueMicrotask(() => controller.abort("user cancelled"));
+    const promise = e.synthesize("a", { signal: controller.signal });
+    setTimeout(() => controller.abort("user cancelled"), 0);
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("uses spk2id when speaker is provided", async () => {
-    const ort = await import("onnxruntime-web/wasm");
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse(makeMeta({ spk2id: { ALICE: 3, BOB: 7 } })),
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1])),
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 0.1, 10])(
+    "rejects speed %s",
+    async (speed) => {
+      installFetch(routes());
+      const e = await newEngine();
+      await e.load();
+      await expect(e.synthesize("a", { speed })).rejects.toThrow(RangeError);
+      expect(fake.runs).toHaveLength(0);
+    },
+  );
+
+  it("does not fail a voice load shared with a caller that aborted", async () => {
+    const r = routes();
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
     });
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
+    const bob = r["/base/xx/voices/bob.bin"];
+    r["/base/xx/voices/bob.bin"] = {
+      ok: true,
+      status: 200,
+      arrayBuffer: () => gate.then(() => bob.arrayBuffer()),
+    };
+    installFetch(r);
+    const e = await newEngine();
+    await e.load();
+    const first = new AbortController();
+    const a = e.synthesize("a", { speaker: "bob", signal: first.signal });
+    const b = e.synthesize("b", { speaker: "bob" });
+    first.abort();
+    release();
+    await expect(a).rejects.toMatchObject({ name: "AbortError" });
+    await expect(b).resolves.toMatchObject({ sampleRate: 24000 });
+  });
+
+  it("resolves a default voice whose key has capitals", async () => {
+    const meta = packMeta("xx", {
+      default_voice: "Ann",
+      voices: [{ key: "Ann", file: "xx/voices/ann.bin", dtype: "float32" }],
     });
-    await engine.load();
-    await engine.synthesize("hello", { speaker: "BOB" });
-    const lastFeeds = ort.__calls.run.at(-1);
-    expect(Number(lastFeeds.sid.data[0])).toBe(7);
+    installFetch(routes(meta));
+    const e = await newEngine();
+    await e.load();
+    expect(e.resolveVoice(undefined).key).toBe("Ann");
+  });
+
+  it("uses the named voice", async () => {
+    installFetch(routes());
+    const e = await newEngine();
+    await e.load();
+    await e.synthesize("hello", { speaker: "bob" });
+    expect(fake.runs.at(-1).style).toEqual([204, 204, 204, 204]);
   });
 });
 
 describe("Engine.dispose", () => {
-  it("releases the underlying session", async () => {
-    const ort = await import("onnxruntime-web/wasm");
-    const { Engine } = await import("../../packages/tts-core/src/engine.js");
-    installFetch({
-      "/base/xx/metadata.json": jsonResponse(makeMeta()),
-      "/base/xx/model.onnx": bytesResponse(new Uint8Array([1])),
-    });
-    const engine = new Engine({
-      pack: fakePack(),
-      assetBase: "/base/",
-      executionProviders: ["wasm"],
-    });
-    await engine.load();
-    await engine.dispose();
-    expect(engine.session).toBeNull();
-    expect(ort.__calls.release.length).toBe(1);
+  it("terminates the engine", async () => {
+    installFetch(routes());
+    const e = await newEngine();
+    await e.load();
+    await e.dispose();
+    expect(fake.terminated).toBe(1);
+    expect(e.loaded).toBe(false);
   });
 });

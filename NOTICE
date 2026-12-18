@@ -5,3 +5,57 @@ This product is based on TinyTTS:
   https://github.com/tronghieuit/tiny-tts
   Copyright 2025 tronghieuit
   Licensed under the Apache License, Version 2.0
+
+The npm packages @dittli/tts-core, @dittli/tts-en and @dittli/tts-de
+include or are derived from the following third-party works.
+
+Kitten TTS 2 Pico
+  https://huggingface.co/KittenML/kitten-tts-2-pico
+  https://github.com/KittenML/KittenTTS
+  Copyright KittenML
+  Licensed under the Apache License, Version 2.0
+  The language packs ship its model weights (weight norm folded and
+  quantized to int4 by Dittli TTS), voice style tables (converted to
+  float16), phoneme vocabulary, and, in @dittli/tts-en, its English BART
+  grapheme-to-phoneme weights (float16) and CMU-derived lexicon. The
+  engine in crates/dittli-engine and @dittli/tts-core reimplements the
+  model architecture of the kittenml Python package.
+
+misaki
+  https://github.com/hexgrad/misaki
+  Copyright hexgrad
+  Licensed under the Apache License, Version 2.0
+  @dittli/tts-en includes its us_gold and us_silver English lexicons, and
+  its English G2P is a port of misaki's front end.
+
+The CMU Pronouncing Dictionary
+  http://www.speech.cs.cmu.edu/cgi-bin/cmudict
+  @dittli/tts-en includes pronunciations derived from it, via the
+  Kitten TTS 2 Pico G2P data:
+
+  Copyright (C) 1993-2008 Carnegie Mellon University. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+     The contents of this file are deemed to be source code.
+
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in
+     the documentation and/or other materials provided with the
+     distribution.
+
+  THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+  ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+  THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+  PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+  NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

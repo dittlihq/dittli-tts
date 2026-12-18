@@ -10,23 +10,28 @@
 
 ---
 
-~1.6M parameters · ~3.4 MB ONNX FP16 · 44.1 kHz · runs on CPU
+Speech synthesis computed in the browser: a small Apache-2.0 TTS model (see [License](#license)) on a
+dependency-free Rust/WebAssembly engine, 4.3 MB of int4 weights per language, 24 kHz, CPU only.
 
-Dittli TTS extends the original TinyTTS with German language support, a full adversarial training pipeline, and a multi-language Node.js runtime.
+Version 2 replaces the TinyTTS-derived VITS model, its Python training stack and the
+onnxruntime-web runtime; they remain in the git history.
 
-## Languages
+## Languages (npm)
 
-| Language | Voice | Status |
-|---|---|---|
-| English | Male (original) | Shipped |
-| German | Thorsten Voice (CC0) | Shipped |
+| Language | Package | Voices | Whisper WER, held-out sentences |
+|---|---|---|---|
+| English | `@dittli/tts-en` | Eleanor, Edith, Otis, Frank | 1.4 % (50 sentences) |
+| German | `@dittli/tts-de` | Anna, Mia, Lukas, Paul | 4.5 % (100 sentences) |
 
 ---
 
 ## Browser (npm)
 
-The npm packages are browser-only ESM. `@dittli/tts-core` is the
-inference engine; install it alongside a language pack:
+The npm packages are browser ESM (they also run in Node, on the calling thread).
+`@dittli/tts-core` is the runtime; install it alongside a language pack:
+
+2.0 is in release candidates on the npm `next` tag; until 2.0.0 is out, add
+`@next` to each package (`npm install @dittli/tts-core@next @dittli/tts-en@next`).
 
 ```bash
 npm install @dittli/tts-core @dittli/tts-en           # English
@@ -34,37 +39,65 @@ npm install @dittli/tts-core @dittli/tts-de           # German
 npm install @dittli/tts-core @dittli/tts-en @dittli/tts-de  # both
 ```
 
-```js
-import { DittliTTS } from "@dittli/tts-core";
-import "@dittli/tts-en";  // side-effect register
+With Vite, add the plugin; it serves the engine and the installed packs'
+files at `/tts/` and copies them into the build:
 
-const tts = new DittliTTS({ language: "en", assetBase: "/tts/" });
-await tts.play("Hello, world!");
+```js
+// vite.config.js
+import dittliTTS from "@dittli/tts-core/vite";
+export default { plugins: [dittliTTS()] };
 ```
 
-That's it — `play()` owns the AudioContext, the WAV/Blob/`<audio>`
-dance, and stop/cancellation. To get raw samples instead, call
-`synthesize()` which returns `{ samples: Float32Array, sampleRate: number }`.
+```js
+import { DittliTTS } from "@dittli/tts-core";
+import "@dittli/tts-en";  // registers the English pack
 
-### Setup: copy the assets
+const tts = new DittliTTS({ language: "en" });
+await tts.play("Hello, world!", { speaker: "Eleanor" });
+```
 
-`assetBase` is a URL prefix that points at where the language assets
-and the ORT WASMs live. The library never tries to load assets via
-`import.meta.url`, so it works under Vite dep pre-bundling, Webpack 5,
-Rollup, and esbuild without any extra plugins.
+`play()` owns the AudioContext and stop/cancellation. It starts at the first
+run (one or a few sentences, at most 350 phonemes) and schedules each later
+run on the exact sample where the previous one ends plus the usual pause,
+so long texts start quickly and sound the same as one buffer. For raw
+samples call `synthesize()`, which returns `{ samples: Float32Array,
+sampleRate: number }`, or iterate `stream()` to get the runs as they are
+ready. Browsers only start audio after a user gesture, so call `play()`
+from a click handler (otherwise it throws `AudioContextLockedError`).
 
-Copy these directories into your static asset tree once
-(typically `public/tts/`):
+### Other bundlers
 
-| From                                            | To                |
-| ----------------------------------------------- | ----------------- |
-| `node_modules/@dittli/tts-en/assets/en/`        | `public/tts/en/`  |
-| `node_modules/@dittli/tts-de/assets/de/`        | `public/tts/de/`  |
-| `node_modules/@dittli/tts-core/ort-wasm/`       | `public/tts/ort/` |
+Copy the files once, e.g. in `postinstall` or before the build:
 
-A `postinstall` script or a Vite static-copy plugin works. See
-[`examples/browser-vite/copy-assets.mjs`](./examples/browser-vite/copy-assets.mjs)
-for a 20-line reference implementation.
+```bash
+npx dittli-tts-assets public/tts
+```
+
+That writes `public/tts/engine/` and one folder per installed language pack
+(`public/tts/en/`, `public/tts/de/`). Serve them anywhere and pass that URL
+as `assetBase` (default `"/tts/"`; the engine is looked up at
+`${assetBase}engine/`, option `engineBase`). The library never loads assets
+via `import.meta.url`, so bundlers need no special handling.
+
+### Threads
+
+The engine runs in a Web Worker, so synthesis never blocks the page. It
+uses threads (default `min(4, cores - 1)`, option `threads`) when the page
+is cross-origin isolated, i.e. served with
+
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+and otherwise runs single-threaded, about half as fast; nothing else
+changes. `dittliTTS({ isolation: true })` sends these headers from Vite's
+dev and preview servers; in production your server has to. Note that
+`require-corp` blocks cross-origin embeds (iframes, images, scripts) that
+do not opt in. The engine also picks a fused multiply-add build where the
+browser supports relaxed SIMD; `tts.runtime()` says which build runs. On
+first use per device, `init()` times the engine's kernel variants once and
+remembers the fastest (localStorage).
 
 ### Idle preload, cancellation, multi-language
 
@@ -74,10 +107,7 @@ import "@dittli/tts-en";
 import "@dittli/tts-de";
 
 // Construct + init + warm via requestIdleCallback.
-const tts = await DittliTTS.preloadWhenIdle({
-  language: "en",
-  assetBase: "/tts/",
-});
+const tts = await DittliTTS.preloadWhenIdle({ language: "en" });
 
 // Add a second language to the same instance.
 await tts.loadLanguage("de");
@@ -90,130 +120,73 @@ await tts.play("Guten Morgen", { language: "de", signal: controller.signal });
 tts.stop();
 ```
 
-### Verbose ORT logging
+### Custom pronunciations
 
-By default the library raises ORT's log level to `error`, which drops
-its `[W:onnxruntime:...]` graph-optimisation messages (e.g. "Could not
-find a CPU kernel and hence can't constant fold ...") — ~10 lines of
-non-actionable noise per session. Pass `{ verbose: true }` to keep them.
-
-### Custom ORT asset location
-
-`ortAssetBase` defaults to `${assetBase}ort/`. Override it if your ORT
-WASMs live somewhere else (e.g. a CDN):
+For names, brands and English words in German text (audiobook titles, for
+example), pass replacements written in the language's own spelling. Keys
+match whole words or phrases, ignoring case; longer keys win.
 
 ```js
-new DittliTTS({
-  language: "en",
-  assetBase: "/tts/",
-  ortAssetBase: "https://cdn.example.com/ort-wasm/",
+const tts = new DittliTTS({
+  language: "de",
+  lexicon: { de: { PAW: "Pa", Jason: "Dschäjsen" } },
 });
+tts.setLexicon("de", { PAW: "Pa" });              // replace a language's entries
+await tts.play("Folge 3", { lexicon: { Folge: "Episode" } }); // per call
 ```
 
-For Python / Node-side inference, use the Python package below.
-
-## Python
-
-```bash
-pip install dittli-tts
-```
-
-```python
-from dittli_tts import DittliTTS
-
-tts = DittliTTS(checkpoint_path='checkpoints/G.pth')
-tts.speak('Hello, world!', output_path='hello.wav')
-```
-
-German inference (requires a trained German checkpoint):
-
-```bash
-python -m dittli_tts.inference.engine \
-    --lang DE --checkpoint checkpoints_de/G.pth \
-    --text "Guten Morgen, wie geht es dir?"
-```
-
-## Training
-
-See [docs/2026-04-28_TRAINING_DE.md](docs/2026-04-28_TRAINING_DE.md) for the full cloud training guide (Modal, Kaggle, Vast.ai).
-
-**German fine-tune from the English checkpoint:**
-
-```bash
-bash scripts/setup_de_data.sh
-python -m dittli_tts.data.preprocess \
-    --metadata data/thorsten/metadata.csv \
-    --wavs-dir data/thorsten/wavs
-python scripts/finetune_de.py \
-    --metadata data/thorsten/metadata.csv \
-    --wavs-dir data/thorsten/wavs \
-    --english-ckpt checkpoints/G.pth \
-    --ckpt-dir checkpoints_de/
-```
-
-**English from scratch:**
-
-```bash
-bash scripts/setup_en_data.sh
-python -m dittli_tts.data.preprocess \
-    --metadata data/ljspeech/metadata.csv \
-    --wavs-dir data/ljspeech/wavs \
-    --language EN
-python scripts/train_en.py \
-    --metadata data/ljspeech/metadata.csv \
-    --wavs-dir data/ljspeech/wavs \
-    --ckpt-dir checkpoints_en/
-```
-
----
+The German pack also reads all-caps words as words when they can be
+pronounced (NASA, DER GROSSE TAG) and spells the rest (TV, ARD); a spaced
+dash becomes a short pause, like brackets.
 
 ## Repository layout
 
 ```
+crates/
+  dittli-engine/        Rust inference engine -> packages/tts-core/engine/
 packages/               npm workspace — three published packages
-  tts-core/             @dittli/tts-core   ONNX inference engine + CLI
-  tts-en/               @dittli/tts-en     English G2P + model metadata
-  tts-de/               @dittli/tts-de     German G2P + model metadata
-src/
-  dittli_tts/           Python package (training + Python inference)
-    inference/          ONNX export, engine
-    training/           trainer, losses, Modal cloud runner
-    data/               dataset loader, preprocessor
-    text/               G2P (English + German), symbol table
-    utils/              config, train config, checkpoint tools
+  tts-core/             @dittli/tts-core   runtime: engine (wasm + worker), playback
+  tts-en/               @dittli/tts-en     English: model + JS G2P
+  tts-de/               @dittli/tts-de     German: model + JS G2P
+src/dittli_tts/text/    German G2P in Python, source of truth for packages/tts-de
 scripts/
-  gen_metadata.py       regenerates Node.js JSON sidecars from Python config
-  gen_de_rules.py       regenerates German G2P rules JSON from Python source
-  finetune_de.py        German fine-tuning entry point
-  train_en.py           English from-scratch training entry point
-  setup_de_data.sh      downloads Thorsten Voice dataset
-  setup_en_data.sh      downloads LJSpeech dataset
-checkpoints/
-  G.pth                 English checkpoint (committed, ~17 MB)
-  symbols_v1_en.txt     symbol snapshot used by the German embedding remapper
-docs/                   training guides, session notes
+  build_pack.py  builds a language pack's assets from the upstream model
+  export_engine_weights.py  int4 engine weights from the upstream safetensors
+  dump_engine_reference.py reference tensors for the engine's Rust test
+  gen_de_rules.py       regenerates German G2P rules JSON from the Python source
+  test-publish.sh       packs, installs and runs the tarballs in a scratch project
+examples/browser-vite/  minimal Vite app (plugin, threads)
+tests/                  vitest (tests/js), pytest (unit + G2P parity)
+docs/                   project history
 ```
 
 ---
 
-## Architecture: Python as source of truth
+## Building the assets
 
-**Python owns the config; Node.js consumes generated artifacts.**
+The npm packs run an Apache-2.0 model (see [License](#license)). Their assets (int4
+engine weights, fp16 voice tables, metadata) are built from the upstream
+release:
 
-```
-src/dittli_tts/text/symbols.py       ← symbol table (220 symbols)
-src/dittli_tts/utils/config.py       ← model architecture + audio params
-         │
-         ▼  npm run g2p:metadata
-         │  (python scripts/gen_metadata.py)
-         │
-packages/tts-en/assets/en/metadata.json   ← generated
-packages/tts-de/assets/de/metadata.json   ← generated
-         │
-         ▼  loaded at runtime by @dittli/tts-core
+```bash
+uv run python scripts/build_pack.py en packages/tts-en/assets --misaki-data <site-packages>/misaki/data
+uv run python scripts/build_pack.py de packages/tts-de/assets
 ```
 
-Similarly, the German G2P rules JSON is generated from Python source:
+The engine (`crates/dittli-engine`) is committed as four WebAssembly builds
+in `packages/tts-core/engine/` (single-thread, relaxed SIMD, threaded, both).
+After changing the Rust code, rebuild them and run the reference test.
+`rust-toolchain.toml` pins the toolchain and the build remaps local paths, so
+the output is reproducible; CI rebuilds and fails if the committed files
+differ.
+
+```bash
+rustup toolchain install   # toolchain, rust-src and wasm32 target from rust-toolchain.toml
+npm run engine:build
+npm run engine:test   # set ENGINE_WEIGHTS / ENGINE_REF_DIR for the reference comparison
+```
+
+The German G2P tables are generated from the Python source of truth:
 
 ```
 src/dittli_tts/text/german.py
@@ -224,77 +197,32 @@ src/dittli_tts/text/german.py
 packages/tts-de/src/g2p_de_rules.json     ← generated
 ```
 
-**If you change symbols, language IDs, audio params, or German G2P rules, run:**
-
-```bash
-npm run g2p:metadata   # regenerates both language sidecars
-npm run g2p:gen        # regenerates German G2P rules only
-```
-
-Both are committed — they are generated files but cheap to regenerate and useful to diff.
+**If you change German G2P rules, run `npm run g2p:gen`** and then the
+parity test (`tests/parity/test_g2p_de_parity.py`). The JSON is committed:
+it is generated but cheap to regenerate and useful to diff.
 
 ---
 
-## Onboarding
+## Development
 
-### Prerequisites
-
-- Node.js ≥ 18, npm ≥ 7
-- Python ≥ 3.10, [uv](https://github.com/astral-sh/uv)
-- GPU optional (CPU works for inference; GPU needed for training)
-
-### Dev setup
+Prerequisites: Node.js ≥ 18, Python ≥ 3.10 with [uv](https://github.com/astral-sh/uv),
+and a Rust toolchain for engine work.
 
 ```bash
 git clone https://github.com/dittlihq/dittli-tts.git
 cd dittli-tts
-
-# Python env
-uv sync
-
-# Node.js workspace (links all three packages together)
-npm install
+uv sync        # pytest, ruff, numpy
+npm install    # links @dittli/tts-core, -en, -de as a workspace
 ```
 
-`npm install` at the root links `@dittli/tts-core`, `@dittli/tts-en`, and `@dittli/tts-de` via the workspace symlinks, so you can `require('@dittli/tts-en')` immediately without publishing.
-
-### Running tests
-
 ```bash
-npm run test:unit        # Python unit tests (pytest tests/unit)
-npm run test:parity      # JS/Python G2P parity tests
-npm run test:integration # end-to-end inference tests
-```
-
-### Linting
-
-```bash
+npm test                 # pytest (unit + G2P parity) and vitest
+npm run test:js          # vitest only
+npm run engine:test      # Rust engine
+npm run test:publish     # pack, install and run the tarballs
 npm run lint             # biome (JS) + ruff (Python)
-npm run lint:fix         # auto-fix where possible
+npm run lint:fix
 ```
-
-### Adding a new language
-
-1. Add G2P logic in `src/dittli_tts/text/<lang>.py` and extend `symbols.py` with any new phonemes.
-2. Add the language to `language_id_map` and `language_tone_start_map` in `symbols.py`.
-3. Add the language entry to `scripts/gen_metadata.py` (`targets` dict).
-4. Run `npm run g2p:metadata` to generate the sidecar.
-5. Create `packages/tts-<lang>/` following the structure of `tts-en` or `tts-de`.
-6. Port the G2P logic to JavaScript (`src/g2p_<lang>.js`).
-7. Register it in `packages/tts-<lang>/src/index.js` via `DittliTTS.registerLanguage()`.
-
-### Exporting an ONNX model
-
-After training a new checkpoint:
-
-```bash
-python -m dittli_tts.inference.export \
-    --checkpoint checkpoints/G.pth \
-    --out models/dittli-en.onnx \
-    --lang EN
-```
-
-Place the resulting `.onnx` next to its sidecar JSON when distributing or testing locally.
 
 ---
 
@@ -303,3 +231,7 @@ Place the resulting `.onnx` next to its sidecar JSON when distributing or testin
 Dittli TTS additions © 2026 Dittli TTS contributors, [Apache 2.0](./LICENSE).
 
 Original TinyTTS © 2025 tronghieuit, Apache 2.0. See [NOTICE](./NOTICE).
+
+The npm language packs ship Kitten TTS 2 Pico by KittenML (Apache 2.0); the English pack also
+includes misaki lexicons by hexgrad (Apache 2.0) and pronunciations derived from the CMU
+Pronouncing Dictionary (BSD-style). Each npm package carries LICENSE and NOTICE.

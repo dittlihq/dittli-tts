@@ -1,7 +1,7 @@
 {
   "name": "@dittli/tts-de",
-  "version": "0.6.0",
-  "description": "DittliTTS German language pack — G2P + model metadata for @dittli/tts-core. Browser-targeted.",
+  "version": "2.0.0-rc.1",
+  "description": "DittliTTS German language pack: model, voices and rule-based G2P for @dittli/tts-core. Browser-targeted.",
   "type": "module",
   "main": "src/index.js",
   "module": "src/index.js",
@@ -18,13 +18,15 @@
     "src/**/*.js",
     "src/**/*.d.ts",
     "src/**/*.json",
-    "assets/**"
+    "assets/**",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": [
     "./src/index.js"
   ],
   "scripts": {
-    "prepublishOnly": "node ../../scripts/check-publish-assets.js tts-de"
+    "prepack": "node ../../scripts/check-publish-assets.js tts-de"
   },
   "keywords": [
     "tts",
@@ -47,6 +49,6 @@
   },
   "homepage": "https://github.com/dittlihq/dittli-tts#readme",
   "peerDependencies": {
-    "@dittli/tts-core": "^0.6.0"
+    "@dittli/tts-core": "^2.0.0-rc.1"
   }
 }

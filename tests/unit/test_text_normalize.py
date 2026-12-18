@@ -69,12 +69,3 @@ def test_german_normalize_numbers_in_text():
 def test_german_abbreviations(inp: str, must_contain: str):
     out = expand_de(inp)
     assert must_contain in out
-
-
-def test_english_number_norm():
-    """English number normalization uses inflect; skip if unavailable."""
-    pytest.importorskip("inflect")
-    from dittli_tts.text.english_utils.number_norm import normalize_numbers
-
-    assert "5" not in normalize_numbers("I have 5 apples")
-    assert "five" in normalize_numbers("I have 5 apples")

@@ -1,140 +1,211 @@
 /**
- * Per-language `Engine` — owns one ONNX session + its metadata, the
- * resolved language pack, and the inference call.
+ * Per-language `Engine`: one language pack's metadata, voices and WebAssembly
+ * engine runner (./runner.js), and run-by-run synthesis.
  *
- * `DittliTTS` keeps a `Map<normalizedLang, Engine>` and dispatches
- * `synthesize()` calls to the engine for the requested language.
+ * Per run the engine takes token ids, a 256-float style vector and the
+ * speed, and returns the waveform and per-token frame durations; see
+ * ./model.js for the token recipe and post-processing.
+ *
+ * `DittliTTS` keeps a `Map<normalizedLang, Engine>` of loaded engines.
  */
 
-import { _resolveAsset } from "./internal.js";
-import { createSession, releaseSession, runSession, tensor } from "./ort.js";
+import { _abortable, _abortError, _fetchOk, _resolveAsset } from "./internal.js";
+import {
+  concatRuns,
+  float16ToFloat32,
+  phonemesToTokens,
+  postprocessRun,
+  validateMetadata,
+} from "./model.js";
+import { WasmEngine } from "./runner.js";
 
-function _validateMetadata(meta, source) {
-  for (const k of ["language", "language_id", "tone_offset", "sample_rate", "symbols"]) {
-    if (meta[k] === undefined) {
-      throw new Error(`metadata sidecar missing field "${k}": ${source}`);
-    }
-  }
-  return meta;
-}
-
-async function _fetchJson(url, signal) {
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) throw new Error(`Fetch failed (${res.status}) for ${url}`);
-  return await res.json();
-}
-
-async function _fetchArrayBuffer(url, signal) {
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) throw new Error(`Fetch failed (${res.status}) for ${url}`);
-  return await res.arrayBuffer();
-}
-
-function _phonemesToIds(phones, tones, meta) {
-  const symbolSet = meta._symbolMap;
-  const unkId = symbolSet.UNK;
-  const phoneIds = phones.map((p) => (symbolSet[p] !== undefined ? symbolSet[p] : unkId));
-  const toneIds = tones.map((t) => t + meta.tone_offset);
-  const langIds = new Array(phoneIds.length).fill(meta.language_id);
-  return [phoneIds, toneIds, langIds];
-}
-
-function _insertBlanks(arr) {
-  const n = arr.length;
-  const out = new Array(n * 2 + 1).fill(0);
-  for (let i = 0; i < n; i++) out[1 + i * 2] = arr[i];
-  return out;
-}
+// language-neutral warm-up text (unknown symbols are skipped)
+const PROBE_PHONEMES = "həlˈoʊ, ðɪs ɪz ɐ ʃˈɔɾt tˈɛst ʊf ðə spˈitʃ ˈɛnʤən.";
+const TILE_KEY = "dittli-tts:tile:";
+// durations are divided by speed; far outside this range a run's frame count explodes
+const MIN_SPEED = 0.25;
+const MAX_SPEED = 4;
 
 export class Engine {
-  constructor({ pack, assetBase, executionProviders }) {
+  constructor({ pack, assetBase, engineBase, threads }) {
     this.pack = pack;
     this.assetBase = assetBase;
-    this.executionProviders = executionProviders;
-    this.session = null;
-    this.metadata = null;
-    this._symbolSet = null;
+    this.engineBase = engineBase;
+    this.threads = threads;
+    this.meta = null;
+    this.runner = null;
+    this._voices = new Map(); // key -> Promise<Float32Array>; dropped on failure
+    this._byName = new Map();
   }
 
+  get loaded() {
+    return this.runner !== null;
+  }
+
+  /** Engine build in use, e.g. "dittli-mt-relaxed.wasm", with threads and isolation. */
+  get runtime() {
+    return this.runner.info;
+  }
+
+  get voices() {
+    return this.meta.voices.map(({ key, name, description }) => ({ key, name, description }));
+  }
+
+  /** Fetches metadata and weights together, then starts the engine, the default voice and the G2P. */
   async load({ signal, onProgress } = {}) {
+    const language = this.pack.language;
     const metadataUrl = _resolveAsset(this.assetBase, this.pack.assets.metadata);
     const modelUrl = _resolveAsset(this.assetBase, this.pack.assets.model);
 
-    const meta = _validateMetadata(await _fetchJson(metadataUrl, signal), metadataUrl);
-    const symMap = {};
-    for (let i = 0; i < meta.symbols.length; i++) symMap[meta.symbols[i]] = i;
-    meta._symbolMap = symMap;
-    this._symbolSet = new Set(meta.symbols);
-    this.metadata = meta;
-    if (onProgress) {
-      onProgress({ asset: "metadata", language: this.pack.language, loaded: 1, total: 1 });
+    const [meta, weights] = await Promise.all([
+      _fetchOk(metadataUrl, signal)
+        .then((r) => r.json())
+        .then((raw) => {
+          const m = validateMetadata(raw, metadataUrl);
+          onProgress?.({ asset: "metadata", language, loaded: 1, total: 1 });
+          return m;
+        }),
+      _fetchOk(modelUrl, signal)
+        .then((r) => r.arrayBuffer())
+        .then((buf) => {
+          onProgress?.({ asset: "model", language, loaded: buf.byteLength, total: buf.byteLength });
+          return buf;
+        }),
+    ]);
+    this.meta = meta;
+    for (const v of meta.voices) {
+      this._byName.set(v.key.toLowerCase(), v);
+      if (v.name) this._byName.set(v.name.toLowerCase(), v);
     }
+    this.defaultVoice = meta.default_voice || meta.voices[0].key;
 
-    const modelBytes = new Uint8Array(await _fetchArrayBuffer(modelUrl, signal));
-    if (onProgress) {
-      onProgress({
-        asset: "model",
-        language: this.pack.language,
-        loaded: modelBytes.byteLength,
-        total: modelBytes.byteLength,
-      });
+    const runner = WasmEngine.create({ base: this.engineBase, weights, threads: this.threads });
+    try {
+      await Promise.all([
+        runner,
+        this.loadVoice(this.resolveVoice(undefined), signal),
+        this.pack.g2p.prepare?.({ assetBase: this.assetBase, signal, onProgress }),
+      ]);
+    } catch (e) {
+      runner.then(
+        (r) => r.terminate(),
+        () => {},
+      );
+      throw e;
     }
+    this.runner = await runner;
+  }
 
-    this.session = await createSession(modelBytes, {
-      executionProviders: this.executionProviders,
-    });
+  resolveVoice(speaker) {
+    if (speaker === undefined || speaker === null) speaker = this.defaultVoice;
+    const v = this._byName.get(String(speaker).toLowerCase());
+    if (!v) {
+      const names = this.meta.voices.map((x) => x.name || x.key).join(", ");
+      throw new Error(`Unknown voice "${speaker}" for "${this.meta.language}". Voices: ${names}`);
+    }
+    return v;
+  }
 
-    if (typeof this.pack.g2p.prepare === "function") {
-      await this.pack.g2p.prepare({ assetBase: this.assetBase, signal, onProgress });
+  /** Concurrent callers share one fetch; a caller's signal only stops that caller's wait. */
+  loadVoice(voice, signal) {
+    let p = this._voices.get(voice.key);
+    if (!p) {
+      p = this._fetchVoice(voice);
+      p.catch(() => this._voices.delete(voice.key));
+      this._voices.set(voice.key, p);
+    }
+    return _abortable(p, signal);
+  }
+
+  async _fetchVoice(voice) {
+    const url = _resolveAsset(this.assetBase, voice.file);
+    const buf = await (await _fetchOk(url)).arrayBuffer();
+    const expected = this.meta.style_rows * this.meta.style_dim;
+    const table =
+      voice.dtype === "float16" ? float16ToFloat32(new Uint16Array(buf)) : new Float32Array(buf);
+    if (table.length !== expected) {
+      throw new Error(`voice "${voice.key}" has ${table.length} values, expected ${expected}`);
+    }
+    return table;
+  }
+
+  _style(table, tokenCount) {
+    const dim = this.meta.style_dim;
+    const row = Math.min(tokenCount - 1, this.meta.style_rows - 1);
+    return table.slice(row * dim, (row + 1) * dim);
+  }
+
+  /**
+   * Gets the kernels compiled and hot before the first real request: times the engine's
+   * convolution tiles once per device and build (cached in localStorage where available).
+   */
+  async warmup() {
+    const ids = phonemesToTokens(PROBE_PHONEMES, this.meta.vocab, this.meta.end_token);
+    const style = this._style(await this.loadVoice(this.resolveVoice(undefined)), ids.length);
+    const key = TILE_KEY + this.runner.info.build;
+    let tile = null;
+    try {
+      tile = globalThis.localStorage?.getItem(key) ?? null;
+    } catch {
+      // storage blocked
+    }
+    if (tile !== null && Number.isInteger(+tile)) {
+      await this.runner.setTile(+tile);
+      await this.runner.synthesize(ids, style, { seed: 1 });
+      return;
+    }
+    const { tile: best } = await this.runner.autotune(ids, style, { reps: 1 });
+    try {
+      globalThis.localStorage?.setItem(key, String(best));
+    } catch {
+      // storage blocked
     }
   }
 
-  textToPhonemeIds(text) {
-    const { phones, tones } = this.pack.g2p(text, { symbolSet: this._symbolSet });
-    const [phoneIds, toneIds, langIds] = _phonemesToIds(phones, tones, this.metadata);
-    return {
-      phoneIds: _insertBlanks(phoneIds),
-      toneIds: _insertBlanks(toneIds),
-      langIds: _insertBlanks(langIds),
-    };
+  /**
+   * Synthesises run by run. Each run comes out as soon as it is ready, with `gap`: the samples of
+   * silence that go before it, so a player that starts run i at the end of run i-1 plus `gap`
+   * plays exactly what `synthesize` returns. `phonemes` lists every run's length up front, which
+   * lets a player estimate how far ahead synthesis is.
+   */
+  async *stream(text, { speaker, speed = 1.0, signal } = {}) {
+    if (!this.loaded) throw new Error("Engine.stream called before load()");
+    if (!(speed >= MIN_SPEED && speed <= MAX_SPEED)) {
+      throw new RangeError(`speed must be between ${MIN_SPEED} and ${MAX_SPEED}, got ${speed}`);
+    }
+    const table = await this.loadVoice(this.resolveVoice(speaker), signal);
+    const { vocab, end_token: endToken, sample_rate: rate } = this.meta;
+    const { chunks } = this.pack.g2p(text, { vocab });
+    const gap = Math.round((this.meta.gap_seconds ?? 0.15) * rate);
+    const phonemes = chunks.map((c) => c.length);
+    for (let i = 0; i < chunks.length; i++) {
+      if (signal?.aborted) throw _abortError(signal);
+      const ids = phonemesToTokens(chunks[i], vocab, endToken);
+      // fresh excitation noise per run, as in the reference model
+      const seed = (Math.random() * 0xfffffffe + 1) >>> 0;
+      const t0 = performance.now();
+      const out = await _abortable(
+        this.runner.synthesize(ids, this._style(table, ids.length), { speed, seed }),
+        signal,
+      );
+      yield {
+        samples: postprocessRun(out.wav, out.durations, i === 0),
+        sampleRate: rate,
+        gap: i > 0 ? gap : 0,
+        index: i,
+        phonemes,
+        ms: performance.now() - t0,
+      };
+    }
   }
 
-  async synthesize(text, { speaker, speed = 1.0, signal } = {}) {
-    if (!this.session) {
-      throw new Error("Engine.synthesize called before load()");
-    }
-    const meta = this.metadata;
-    const spk2id = meta.spk2id || {};
-    let sidValue = 0;
-    if (speaker && spk2id[speaker] !== undefined) {
-      sidValue = spk2id[speaker];
-    }
-
-    const { phoneIds, toneIds, langIds } = this.textToPhonemeIds(text);
-    const seqLen = phoneIds.length;
-
-    const feeds = {
-      x: tensor("int64", BigInt64Array.from(phoneIds.map((v) => BigInt(v))), [1, seqLen]),
-      x_lengths: tensor("int64", [BigInt(seqLen)], [1]),
-      sid: tensor("int64", [BigInt(sidValue)], [1]),
-      tone: tensor("int64", BigInt64Array.from(toneIds.map((v) => BigInt(v))), [1, seqLen]),
-      language: tensor("int64", BigInt64Array.from(langIds.map((v) => BigInt(v))), [1, seqLen]),
-      bert: tensor("float32", new Float32Array(seqLen * 1024), [1, 1024, seqLen]),
-      ja_bert: tensor("float32", new Float32Array(seqLen * 768), [1, 768, seqLen]),
-      noise_scale: tensor("float32", [0.667], [1]),
-      noise_scale_w: tensor("float32", [0.8], [1]),
-      length_scale: tensor("float32", [1.0 / speed], [1]),
-    };
-
-    const results = await runSession(this.session, feeds, signal);
-    return {
-      samples: results.audio.data,
-      sampleRate: meta.sample_rate,
-    };
+  async synthesize(text, opts = {}) {
+    if (!this.loaded) throw new Error("Engine.synthesize called before load()");
+    return concatRuns(this.stream(text, opts), this.meta.sample_rate);
   }
 
   async dispose() {
-    await releaseSession(this.session);
-    this.session = null;
+    this.runner?.terminate();
+    this.runner = null;
   }
 }

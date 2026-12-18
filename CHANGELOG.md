@@ -8,7 +8,89 @@ All notable changes to this project are documented here. The format is based on
 For the narrative behind these releases — decisions, dead ends, and gotchas —
 see [`docs/HISTORY.md`](docs/HISTORY.md).
 
-## [Unreleased]
+## [2.0.0] — unreleased
+
+All three npm packages move to 2.0.0 (breaking: different model, 24 kHz, new
+runtime, new asset layout). Release candidates (`2.0.0-rc.N`) are published
+under the npm `next` tag: `npm install @dittli/tts-core@next @dittli/tts-en@next`.
+The language packs' peer range `^2.0.0-rc.1` accepts the candidates and 2.0.x.
+
+### Changed
+- **`@dittli/tts-core` runs the packs on its own engine** instead of
+  onnxruntime-web: a dependency-free Rust/WebAssembly implementation of the
+  model (`crates/dittli-engine`) in a Web Worker. On the dev machine it is
+  ready about 4x sooner and synthesises about 2x faster than
+  onnxruntime-web, and the download shrinks from 16.5 MB to 4.5 MB per
+  language. Threads when the page is cross-origin isolated (COOP/COEP),
+  else a single-thread build; relaxed SIMD where supported; convolution
+  tiles timed once per device. In Node (no Web Workers) it runs on the
+  calling thread.
+- **Asset layout:** the engine is served from `${assetBase}engine/` (option
+  `engineBase`). Language packs ship `model.weights` (int4 engine weights)
+  instead of `model.onnx`. `assetBase` is now optional and defaults to
+  `/tts/`.
+- **`play()` starts at the first run** and schedules later runs
+  sample-accurately, so audio is identical to `synthesize()` but long texts
+  start sooner.
+- **German G2P:** a sentence longer than one run (350 phonemes) is split
+  after its last comma, semicolon or colon before falling back to a word gap.
+- **`@dittli/tts-en` now ships a new Apache-2.0 model** (credited in NOTICE)
+  instead of the VITS model: 4 voices (Eleanor, Edith, Otis, Frank), 24 kHz.
+  The JS G2P is a port of the model's training front end (misaki lexicon,
+  CMUdict, BART fallback, text normalisation); no espeak.
+- **`@dittli/tts-de` now ships the same model family** with 4 voices (Anna,
+  Mia, Lukas, Paul). Its German was trained on espeak-ng output; the new
+  rule-based G2P (`german.py`, mirrored by `g2p_de.js`) writes the
+  same phoneme set (vowel length, stress, schwa, r-variants, prefix /
+  compound / suffix splitting) without espeak.
+- **`@dittli/tts-de`: titles.** All-caps words are read as words when they
+  can be pronounced in German (NASA, DER GROSSE TAG, SUPERPAPAGEI) and
+  spelled otherwise (TV, ARD; a short spell list covers ADAC, USA, ...);
+  spaced dashes become pauses; "Die drei ???" reads "Fragezeichen"; common
+  English words in German titles (Paw, Patrol, Show, Story, ...) get German
+  pronunciations.
+
+### Added (licensing)
+- NOTICE credits the upstream model, misaki (hexgrad) and the CMU
+  Pronouncing Dictionary; all three npm packages ship LICENSE and NOTICE,
+  and `check-publish-assets.js` refuses to publish stale copies.
+
+### Removed
+- `scripts/gen_metadata.py` and `npm run g2p:metadata`: both npm packs get
+  their metadata from `scripts/build_pack.py`.
+- `@dittli/tts-core/ort-wasm/` and `copy-ort-wasm.js`: the package no longer
+  bundles the 12 MB ORT WebAssembly.
+- **VITS support and the `onnxruntime-web` dependency** of `@dittli/tts-core`:
+  packs must be `dittli2`. Options `ortAssetBase` and `executionProviders`
+  are gone; `verbose` now only logs a failed warm-up.
+- **The TinyTTS-derived Python package**: VITS model, training, ONNX export,
+  English G2P, symbol table, checkpoints (`G.pth`, `G_de.pth`), `tools/`,
+  data/training scripts and their docs. The Python side is now dev tooling
+  (German G2P source of truth, tests, pack/engine builds) and is not
+  published to PyPI. All of it remains in the git history.
+
+### Added
+- **`@dittli/tts-core/vite`:** a Vite plugin that serves the engine and the
+  installed language packs at `/tts/` in dev and emits them into the build;
+  `isolation: true` also sends COOP/COEP for the threaded engine.
+- **`npx dittli-tts-assets <dir>`** copies the same assets for other
+  bundlers.
+- **`@dittli/tts-core`: `dittli2` model architecture** selected by
+  `metadata.architecture`. Voices via the existing
+  `speaker` option, listed by `DittliTTS.voices()`.
+- **`@dittli/tts-core`: `stream()`** yields each run with its gap as soon as
+  it is ready; `runtime()` reports the engine build, threads and isolation;
+  `threads` and `engineBase` options.
+- **`npm run engine:build` / `engine:test` / `engine:weights`** to rebuild the
+  WebAssembly, run the Rust reference test and export engine weights.
+  The toolchain is pinned (`rust-toolchain.toml`) and builds are
+  reproducible; CI runs the engine tests, rebuilds the WebAssembly and checks
+  it matches the committed files, and installs the packed tarballs and
+  synthesises English and German. The release workflow runs the same checks
+  before publishing.
+- **`@dittli/tts-core`: custom pronunciations.** `lexicon` constructor
+  option (per language), `setLexicon()`, and a per-call `lexicon`: whole-word,
+  case-insensitive text replacements applied before the language pack's G2P.
 
 ## [0.6.0] — 2026-06-09
 

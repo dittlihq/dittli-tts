@@ -1,38 +1,24 @@
-# browser-vite smoke
+# browser-vite example
 
-Canonical smoke check for the `@dittli/tts-*` v0.4.x browser API.
-
-## Run
+The smallest Vite setup for `@dittli/tts-*`, using the packages in this
+repository.
 
 ```bash
-# from the repo root, once
+cd examples/browser-vite
 npm install
-node packages/tts-core/scripts/copy-ort-wasm.js
-
-# then in this directory
-npm run dev
+npm run dev        # or: npm run build && npm run preview
 ```
 
 Open http://localhost:5173/, pick a language, hit **Play**.
 
-## What it demonstrates
+## What it shows
 
-- `new DittliTTS({ language, assetBase })` — no `import.meta.url`, no
-  `modelUrl`/`metadataUrl`, no `LANG_PACKS` bookkeeping.
-- `await tts.play(text)` — handles WAV → Blob → object-URL → `<audio>`
-  internally.
-- `AbortController` via `tts.stop()`.
-- `onProgress` callback firing once per asset.
+- `vite.config.js`: one plugin, `dittliTTS({ isolation: true })` from
+  `@dittli/tts-core/vite`. It serves the engine and the installed language
+  packs' assets at `/tts/` and writes them into `dist/tts/`; `isolation`
+  sends the COOP/COEP headers that let the engine use threads.
+- `src/main.js`: `new DittliTTS({ language })`, `init()`, `play()`,
+  `stop()`, `onProgress`, and `runtime()` to show the build in use.
 
-## How the assets get there
-
-`copy-assets.mjs` (run as `predev` / `prebuild`) copies:
-
-| From                                            | To                |
-| ----------------------------------------------- | ----------------- |
-| `packages/tts-en/assets/en/`                    | `public/tts/en/`  |
-| `packages/tts-de/assets/de/`                    | `public/tts/de/`  |
-| `packages/tts-core/ort-wasm/`                   | `public/tts/ort/` |
-
-In a real consumer app this is one line of `vite.config.ts` (a
-`viteStaticCopy` plugin or a `postinstall` hook).
+In an app outside this repository, depend on the published versions
+instead of `file:` paths.

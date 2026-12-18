@@ -12,6 +12,9 @@
       "!**/g2p_model.json",
       "!**/g2p_de_rules.json",
       "!**/metadata.json",
+      "!**/lexicon.json",
+      "!**/g2p_bart.json",
+      "!**/tests/js/fixtures",
       "!**/ort-wasm",
       "!**/public/tts"
     ]

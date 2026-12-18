@@ -1,0 +1,838 @@
+[
+  {
+    "text": "The birch canoe slid on the smooth planks.",
+    "chunks": ["ðə bˈɜɹʧ kənˈu slˈɪd ˌɔn ðə smˈuð plˈæŋks."]
+  },
+  {
+    "text": "Glue the sheet to the dark blue background.",
+    "chunks": ["ɡlˈu ðə ʃˈit tə ðə dˈɑɹk blˈu bˈækɡɹˌWnd."]
+  },
+  {
+    "text": "It's easy to tell the depth of a well.",
+    "chunks": ["ˌɪts ˈizi tə tˈɛl ðə dˈɛpθ ʌv ɐ wˈɛl."]
+  },
+  {
+    "text": "These days a chicken leg is a rare dish.",
+    "chunks": ["ðˌiz dˈAz ɐ ʧˈɪkən lˈɛɡ ɪz ɐ ɹˈɛɹ dˈɪʃ."]
+  },
+  {
+    "text": "Rice is often served in round bowls.",
+    "chunks": ["ɹˈIs ɪz ˈɔfᵊn sˈɜɹvd ɪn ɹˈWnd bˈOlz."]
+  },
+  {
+    "text": "The juice of lemons makes fine punch.",
+    "chunks": ["ðə ʤˈus ʌv lˈɛmənz mˌAks fˈIn pˈʌnʧ."]
+  },
+  {
+    "text": "The box was thrown beside the parked truck.",
+    "chunks": ["ðə bˈɑks wʌz θɹˈOn bəsˈId ðə pˈɑɹkt tɹˈʌk."]
+  },
+  {
+    "text": "The hogs were fed chopped corn and garbage.",
+    "chunks": ["ðə hˈɔɡz wɜɹ fˈɛd ʧˈɑpt kˈɔɹn ænd ɡˈɑɹbɪʤ."]
+  },
+  {
+    "text": "Four hours of steady work faced us.",
+    "chunks": ["fˈɔɹ ˈWəɹz ʌv stˈɛdi wˈɜɹk fˈAst ˌʌs."]
+  },
+  {
+    "text": "A large size in stockings is hard to sell.",
+    "chunks": ["ɐ lˈɑɹʤ sˈIz ɪn stˈɑkɪŋz ɪz hˈɑɹd tə sˈɛl."]
+  },
+  {
+    "text": "The boy was there when the sun rose.",
+    "chunks": ["ðə bˈY wʌz ðɛɹ wˌɛn ðə sˈʌn ɹˈOz."]
+  },
+  {
+    "text": "A rod is used to catch pink salmon.",
+    "chunks": ["ɐ ɹˈɑd ɪz jˈuzd tə kˈɛʧ pˈɪŋk sˈæmən."]
+  },
+  {
+    "text": "The source of the huge river is the clear spring.",
+    "chunks": ["ðə sˈɔɹs ʌv ðə hjˈuʤ ɹˈɪvəɹ ɪz ðə klˈɪɹ spɹˈɪŋ."]
+  },
+  {
+    "text": "Kick the ball straight and follow through.",
+    "chunks": ["kˈɪk ðə bˈɔl stɹˈAt ænd fˈɑlO θɹˈu."]
+  },
+  {
+    "text": "Help the woman get back to her feet.",
+    "chunks": ["hˈɛlp ðə wˈʊmən ɡɛt bˈæk tə hɜɹ fˈit."]
+  },
+  {
+    "text": "A pot of tea helps to pass the evening.",
+    "chunks": ["ɐ pˈɑt ʌv tˈi hˈɛlps tə pˈæs ði ˈivnɪŋ."]
+  },
+  {
+    "text": "Smoky fires lack flame and heat.",
+    "chunks": ["smˈOki fˈIəɹz lˈæk flˈAm ænd hˈit."]
+  },
+  {
+    "text": "The soft cushion broke the man's fall.",
+    "chunks": ["ðə sˈɔft kˈʊʃən bɹˈOk ðə mˈænz fˈɔl."]
+  },
+  {
+    "text": "The salt breeze came across from the sea.",
+    "chunks": ["ðə sˈɔlt bɹˈiz kˈAm əkɹˈɔs fɹʌm ðə sˈi."]
+  },
+  {
+    "text": "The girl at the booth sold fifty bonds.",
+    "chunks": ["ðə ɡˈɜɹl æt ðə bˈuθ sˈOld fˈɪfti bˈɑndz."]
+  },
+  {
+    "text": "The small pup gnawed a hole in the sock.",
+    "chunks": ["ðə smˈɔl pˈʌp nˈɔd ɐ hˈOl ɪn ðə sˈɑk."]
+  },
+  {
+    "text": "The fish twisted and turned on the bent hook.",
+    "chunks": ["ðə fˈɪʃ twˈɪstᵻd ænd tˈɜɹnd ˌɔn ðə bˈɛnt hˈʊk."]
+  },
+  {
+    "text": "Press the pants and sew a button on the vest.",
+    "chunks": ["pɹˈɛs ðə pˈænts ænd sˈO ɐ bˈʌtn ˌɔn ðə vˈɛst."]
+  },
+  {
+    "text": "The swan dive was far short of perfect.",
+    "chunks": ["ðə swˈɑn dˈIv wʌz fˈɑɹ ʃˈɔɹt ʌv pˈɜɹfəkt."]
+  },
+  {
+    "text": "The beauty of the view stunned the young boy.",
+    "chunks": ["ðə bjˈuTi ʌv ðə vjˈu stˈʌnd ðə jˈʌŋ bˈY."]
+  },
+  {
+    "text": "Two blue fish swam in the tank.",
+    "chunks": ["tˈu blˈu fˈɪʃ swˈæm ɪn ðə tˈæŋk."]
+  },
+  {
+    "text": "Her purse was full of useless trash.",
+    "chunks": ["hˌɜɹ pˈɜɹs wʌz fˈʊl ʌv jˈusləs tɹˈæʃ."]
+  },
+  {
+    "text": "The colt reared and threw the tall rider.",
+    "chunks": ["ðə kˈOlt ɹˈɪɹd ænd θɹˈu ðə tˈɔl ɹˈIdəɹ."]
+  },
+  {
+    "text": "It snowed, rained, and hailed the same morning.",
+    "chunks": ["ˌɪt snˈOd, ɹˈAnd, ænd hˈAld ðə sˈAm mˈɔɹnɪŋ."]
+  },
+  {
+    "text": "Read verse out loud for pleasure.",
+    "chunks": ["ɹˈid vˈɜɹs ˈWt lˈWd fɔɹ plˈɛʒəɹ."]
+  },
+  {
+    "text": "Hoist the load to your left shoulder.",
+    "chunks": ["hˈYst ðə lˈOd tə jʊɹ lˈɛft ʃˈOldəɹ."]
+  },
+  {
+    "text": "Take the winding path to reach the lake.",
+    "chunks": ["tˈAk ðə wˈIndɪŋ pˈæθ tə ɹˈiʧ ðə lˈAk."]
+  },
+  {
+    "text": "Note closely the size of the gas tank.",
+    "chunks": ["nˈOt klˈOsli ðə sˈIz ʌv ðə ɡˈæs tˈæŋk."]
+  },
+  {
+    "text": "Wipe the grease off his dirty face.",
+    "chunks": ["wˈIp ðə ɡɹˈis ˈɔf hɪz dˈɜɹTi fˈAs."]
+  },
+  {
+    "text": "Mend the coat before you go out.",
+    "chunks": ["mˈɛnd ðə kˈOt bəfˈɔɹ ju ɡˌO ˈWt."]
+  },
+  {
+    "text": "The wrist was badly strained and hung limp.",
+    "chunks": ["ðə ɹˈɪst wʌz bˈædli stɹˈAnd ænd hˈʌŋ lˈɪmp."]
+  },
+  {
+    "text": "The stray cat gave birth to kittens.",
+    "chunks": ["ðə stɹˈA kˈæt ɡˈAv bˈɜɹθ tə kˈɪtnz."]
+  },
+  {
+    "text": "The young girl gave no clear response.",
+    "chunks": ["ðə jˈʌŋ ɡˈɜɹl ɡˈAv nˈO klˈɪɹ ɹəspˈɑns."]
+  },
+  {
+    "text": "The meal was cooked before the bell rang.",
+    "chunks": ["ðə mˈil wʌz kˈʊkt bəfˈɔɹ ðə bˈɛl ɹˈæŋ."]
+  },
+  {
+    "text": "What joy there is in living.",
+    "chunks": ["wˌʌt ʤˈY ðɛɹ ɪz ɪn lˈɪvɪŋ."]
+  },
+  {
+    "text": "A king ruled the state in the early days.",
+    "chunks": ["ɐ kˈɪŋ ɹˈuld ðə stˈAt ɪn ði ˈɜɹli dˈAz."]
+  },
+  {
+    "text": "The ship was torn apart on the sharp reef.",
+    "chunks": ["ðə ʃˈɪp wʌz tˈɔɹn əpˈɑɹt ˌɔn ðə ʃˈɑɹp ɹˈif."]
+  },
+  {
+    "text": "Sickness kept him home the third week.",
+    "chunks": ["sˈɪknəs kˈɛpt hˌɪm hˈOm ðə θˈɜɹd wˈik."]
+  },
+  {
+    "text": "The wide road shimmered in the hot sun.",
+    "chunks": ["ðə wˈId ɹˈOd ʃˈɪməɹd ɪn ðə hˈɑt sˈʌn."]
+  },
+  {
+    "text": "The lazy cow lay in the cool grass.",
+    "chunks": ["ðə lˈAzi kˈW lˈA ɪn ðə kˈul ɡɹˈæs."]
+  },
+  {
+    "text": "Lift the square stone over the fence.",
+    "chunks": ["lˈɪft ðə skwˈɛɹ stˈOn ˈOvəɹ ðə fˈɛns."]
+  },
+  {
+    "text": "The rope will bind the seven books at once.",
+    "chunks": ["ðə ɹˈOp wɪl bˈInd ðə sˈɛvən bˈʊks æt wˈʌns."]
+  },
+  {
+    "text": "Hop over the fence and plunge in.",
+    "chunks": ["hˈɑp ˈOvəɹ ðə fˈɛns ænd plˈʌnʤ ˈɪn."]
+  },
+  {
+    "text": "The friendly gang left the drug store.",
+    "chunks": ["ðə fɹˈɛndli ɡˈæŋ lˈɛft ðə dɹˈʌɡ stˈɔɹ."]
+  },
+  {
+    "text": "Mesh wire keeps chicks inside.",
+    "chunks": ["mˈɛʃ wˈIəɹ kˈips ʧˈɪks ɪnsˈId."]
+  },
+  {
+    "text": "I can't believe you didn't tell me about it!",
+    "chunks": ["ˌI kˈænt bəlˈiv ju dˈɪdᵊnt tˈɛl mˌi əbˈWt ɪt!"]
+  },
+  {
+    "text": "We'll see whether they're coming or not.",
+    "chunks": ["wˌil sˈi wˈɛðəɹ ðɛɹ kˈʌmɪŋ ɔɹ nˌɑt."]
+  },
+  {
+    "text": "She'd rather stay home; he'd rather go out.",
+    "chunks": ["ʃˌid ɹˈæðəɹ stˈA hˈOm; hid ɹˈæðəɹ ɡˌO ˈWt."]
+  },
+  {
+    "text": "Who's there? It's only me, don't worry.",
+    "chunks": ["hˌuz ðˈɛɹ? ˌɪts ˈOnli mˌi, dˈOnt wˈɜɹi."]
+  },
+  {
+    "text": "\"Come here,\" she whispered, \"and close the door.\"",
+    "chunks": ["“kˈʌm hˈɪɹ,” ʃi wˈɪspəɹd, “ænd klˈOz ðə dˈɔɹ.”"]
+  },
+  {
+    "text": "He asked, \"Are you sure about this?\"",
+    "chunks": ["hˌi ˈæskt, “ˌɑɹ ju ʃˈʊɹ əbˈWt ðˈɪs?”"]
+  },
+  {
+    "text": "Well... I suppose that could work.",
+    "chunks": ["wˈɛl... ˌI səpˈOz ðˈæt kʊd wˈɜɹk."]
+  },
+  {
+    "text": "Wait - what did you just say?",
+    "chunks": ["wˈAt — wˌʌt dˈɪd ju ʤˈʌst sˈA?"]
+  },
+  {
+    "text": "The record shows that they will record a new album.",
+    "chunks": ["ðə ɹˈɛkəɹd ʃˈOz ðæt ðA wɪl ɹəkˈɔɹd ɐ nˈu ˈælbəm."]
+  },
+  {
+    "text": "Please present the present to her tomorrow.",
+    "chunks": ["plˈiz pɹizˈɛnt ðə pɹˈɛzᵊnt tə hɜɹ təmˈɑɹO."]
+  },
+  {
+    "text": "We must lead the team out of the lead mine.",
+    "chunks": ["wˌi mˈʌst lˈid ðə tˈim ˈWt ʌv ðə lˈid mˈIn."]
+  },
+  {
+    "text": "I live in a town where they broadcast live music.",
+    "chunks": ["ˌI lˈɪv ɪn ɐ tˈWn wˌɛɹ ðA bɹˈɔdkˌæst lˈIv mjˈuzɪk."]
+  },
+  {
+    "text": "The wind was too strong to wind the sail.",
+    "chunks": ["ðə wˈɪnd wʌz tˈu stɹˈɔŋ tə wˈInd ðə sˈAl."]
+  },
+  {
+    "text": "They refuse to collect the refuse on Sundays.",
+    "chunks": ["ðˌA ɹəfjˈuz tə kəlˈɛkt ðə ɹˈɛfjˌus ˌɔn sˈʌndˌAz."]
+  },
+  {
+    "text": "The farm was used to produce produce.",
+    "chunks": ["ðə fˈɑɹm wʌz jˈuzd tə pɹədˈus pɹˈOdˌus."]
+  },
+  {
+    "text": "I object to that object being here.",
+    "chunks": ["ˌI əbʤˈɛkt tə ðˈæt ˈɑbʤəkt bˈiɪŋ hˈɪɹ."]
+  },
+  {
+    "text": "The dove dove into the bushes.",
+    "chunks": ["ðə dˈʌv dˈOv ˈɪntu ðə bˈʊʃᵻz."]
+  },
+  {
+    "text": "He wound the bandage around the wound.",
+    "chunks": ["hˌi wˈWnd ðə bˈændɪʤ əɹˈWnd ðə wˈund."]
+  },
+  {
+    "text": "Does he know how many does are in the forest?",
+    "chunks": ["dˈʌz hi nˈO hˌW mˈɛni dˈʌz ɑɹ ɪn ðə fˈɔɹəst?"]
+  },
+  {
+    "text": "She will read the book that he read last year.",
+    "chunks": ["ʃˌi wɪl ɹˈid ðə bˈʊk ðæt hi ɹˈɛd lˈæst jˈɪɹ."]
+  },
+  {
+    "text": "I read it yesterday and I read it again today.",
+    "chunks": ["ˌI ɹˈɛd ɪt jˈɛstəɹdˌA ænd ˌI ɹˈɛd ɪt əɡˈɛn tədˈA."]
+  },
+  {
+    "text": "Can you close the window that is close to you?",
+    "chunks": ["kˌæn ju klˈOz ðə wˈɪndO ðæt ɪz klˈOs tə ju?"]
+  },
+  {
+    "text": "The insurance was invalid for the invalid.",
+    "chunks": ["ði ɪnʃˈʊɹəns wʌz ɪnvˈælɪd fɔɹ ði ˈɪnvəlɪd."]
+  },
+  {
+    "text": "After a number of injections my jaw got number.",
+    "chunks": ["ˈæftəɹ ɐ nˈʌmbəɹ ʌv ɪnʤˈɛkʃənz mI ʤˈɔ ɡɑt nˈʌmbəɹ."]
+  },
+  {
+    "text": "They were too close to the door to close it.",
+    "chunks": ["ðˌA wɜɹ tˈu klˈOs tə ðə dˈɔɹ tə klˈOz ɪt."]
+  },
+  {
+    "text": "Elizabeth and Jonathan visited Copenhagen in August.",
+    "chunks": ["əlˈɪzəbəθ ænd ʤˈɑnəθən vˈɪzɪTᵻd kˈOpənhˌAɡən ɪn ˈɔɡəst."]
+  },
+  {
+    "text": "Kevin, Diego and Priya met Siobhan at the cafe.",
+    "chunks": ["kˈɛvən, diˈAɡO ænd pɹˈijə mˈɛt ʃˈWbˌɑn æt ðə kæfˈA."]
+  },
+  {
+    "text": "Mr. O'Brien and Mrs. McAllister arrived late.",
+    "chunks": ["mˈɪstəɹ əbɹˈIɪn ænd mˈɪsəz məkˈæləstəɹ əɹˈIvd lˈAt."]
+  },
+  {
+    "text": "Dr. Nguyen works at St. Mary's Hospital.",
+    "chunks": ["dˈɑktəɹ nujˈɛn wˈɜɹks æt sˈAnt mˈɛɹiz hˈɑspˌɪTᵊl."]
+  },
+  {
+    "text": "Professor Schwarzenegger lectured on thermodynamics.",
+    "chunks": ["pɹəfˈɛsəɹ ʃwˈɔɹzᵊnˌAɡəɹ lˈɛkʧəɹd ˌɔn θˌɜɹmOdˌInˈæmɪks."]
+  },
+  {
+    "text": "Xochitl and Aoife both studied linguistics.",
+    "chunks": ["zˈɑkɪtᵊl ænd Wˈif bˈOθ stˈʌdid lɪŋɡwˈɪstɪks."]
+  },
+  {
+    "text": "NASA and the FBI released a joint statement.",
+    "chunks": ["nˈæsə ænd ði ˌɛfbˌiˈI ɹəlˈist ɐ ʤˈYnt stˈAtmənt."]
+  },
+  {
+    "text": "The CEO of IBM spoke at the UN summit.",
+    "chunks": ["ðə sˌiˌiˈO ʌv ˌIbˌiˈɛm spˈOk æt ðə jˌuˈɛn sˈʌmət."]
+  },
+  {
+    "text": "I bought a new GPU and an SSD for my PC.",
+    "chunks": ["ˌI bˈɔt ɐ nˈu ʤˌipˌijˈu ænd ɐn ˌɛsˌɛsdˈi fɔɹ mI pˌisˈi."]
+  },
+  {
+    "text": "The URL is broken, so check your DNS settings.",
+    "chunks": ["ðə jˌuˌɑɹˈɛl ɪz bɹˈOkən, sˌO ʧˈɛk jʊɹ dˌiˌɛnˈɛs sˈɛTɪŋz."]
+  },
+  {
+    "text": "She works for the BBC in the UK.",
+    "chunks": ["ʃˌi wˈɜɹks fɔɹ ðə bˌibˌisˈi ɪn ðə jˌukˈA."]
+  },
+  {
+    "text": "We met at 9am and left at 5:30pm.",
+    "chunks": ["wˌi mˈɛt æt nˈIn ˌAˈɛm ænd lˈɛft æt fˈIv θˈɜɹTi pˌiˈɛm."]
+  },
+  {
+    "text": "The train departs at 07:15 and arrives at 14:45.",
+    "chunks": ["ðə tɹˈAn dəpˈɑɹts æt sˈɛvən fˌɪftˈin ænd əɹˈIvz æt fˌɔɹtˈin fˌɔɹTifˈIv."]
+  },
+  {
+    "text": "The meeting was moved to 2025-03-14.",
+    "chunks": ["ðə mˈiTɪŋ wʌz mˈuvd tə mˈɑɹʧ fˌɔɹtˈinθ, twˈɛnti twˈɛntifˌIv."]
+  },
+  {
+    "text": "He was born on 12/25/1987 in Ohio.",
+    "chunks": ["hˌi wʌz bˈɔɹn ˌɔn disˈɛmbəɹ twˈɛntifˌɪfθ, nˌIntˈin ˌATisˈɛvən ɪn OhˈIO."]
+  },
+  {
+    "text": "The event is on March 5, 2024 at noon.",
+    "chunks": ["ði əvˈɛnt ɪz ˌɔn mˈɑɹʧ fˈɪfθ, twˈɛnti twˈɛntifˌɔɹ æt nˈun."]
+  },
+  {
+    "text": "It cost $5.99, but the deluxe version is $1,299.",
+    "chunks": [
+      "ˌɪt kˈɔst fˈIv dˈɑləɹz ænd nˈIndinˌIn sˈɛnts, bˌʌt ðə dəlˈʌks vˈɜɹʒən ɪz wˈʌn θˈWzᵊnd, tˈu hˈʌndɹəd ænd nˈIndinˌIn dˈɑləɹz."
+    ]
+  },
+  {
+    "text": "The company raised $24.5M in its latest round.",
+    "chunks": ["ðə kˈʌmpᵊni ɹˈAzd twˈɛntifˌɔɹ pˈYnt fˈIv mˈɪljᵊn dˈɑləɹz ɪn ɪts lˈATᵻst ɹˈWnd."]
+  },
+  {
+    "text": "Revenue grew 150% to $1.2B in Q3 2025.",
+    "chunks": [
+      "ɹˈɛvənˌu ɡɹˈu wˈʌn hˈʌndɹəd ænd fˈɪfti pəɹsˈɛnt tə wˈʌn pˈYnt tˈu bˈɪljən dˈɑləɹz ɪn kjˈu θɹˈi twˈɛnti twˈɛntifˌIv."
+    ]
+  },
+  {
+    "text": "The room is 12ft wide and 20ft long.",
+    "chunks": ["ðə ɹˈum ɪz twˈɛlv fˈit wˈId ænd twˈɛnti fˈit lˈɔŋ."]
+  },
+  {
+    "text": "Add 250ml of milk and 1.5kg of flour.",
+    "chunks": [
+      "ˈæd tˈu hˈʌndɹəd ænd fˈɪfti mˈɪləlˌiTəɹz ʌv mˈɪlk ænd wˈʌn pˈYnt fˈIv kˈɪləɡɹˌæmz ʌv flˈWəɹ."
+    ]
+  },
+  {
+    "text": "It was -5°C outside and 72°F inside.",
+    "chunks": [
+      "ˌɪt wʌz mˈInəs fˈIv dəɡɹˈiz sˈɛlsiəs ˌWtsˈId ænd sˈɛvəntitˌu dəɡɹˈiz fˈɛɹənhˌIt ɪnsˈId."
+    ]
+  },
+  {
+    "text": "Call 555-0123 or (800) 555-1234 for help.",
+    "chunks": [
+      "kˈɔl fˈIv fˈIv fˈIv, zˈɪɹO wˈʌn tˈu, θɹˈi ɔɹ (ˈAt hˈʌndɹəd) fˈIv fˈIv fˈIv, wˈʌn tˈu θɹˈi, fˈɔɹ fɔɹ hˈɛlp."
+    ]
+  },
+  {
+    "text": "She finished 1st, he came 2nd, and I was 23rd.",
+    "chunks": ["ʃˌi fˈɪnəʃt fˈɜɹst, hi kˈAm sˈɛkənd, ænd ˌI wʌz twˈɛntiθˌɜɹd."]
+  },
+  {
+    "text": "About 3/4 of the class passed, and 1/2 failed.",
+    "chunks": ["əbˈWt θɹˈi kwˈɔɹTəɹz ʌv ðə klˈæs pˈæst, ænd ɐ hˈæf fˈAld."]
+  },
+  {
+    "text": "Version 2.0.1 was released in 1999.",
+    "chunks": ["vˈɜɹʒən tˈu pˈYnt zˈɪɹO pˈYnt wˈʌn wʌz ɹəlˈist ɪn nˌIntˈin nˈIndinˌIn."]
+  },
+  {
+    "text": "In 1066 the battle changed history; in 1776 a nation began.",
+    "chunks": [
+      "ɪn wˈʌn θˈWzᵊnd ænd sˈɪkstisˌɪks ðə bˈæTᵊl ʧˈAnʤd hˈɪstəɹi; ɪn sˌɛvəntˈin sˈɛvəntisˌɪks ɐ nˈAʃən bəɡˈæn."
+    ]
+  },
+  {
+    "text": "There are 7 billion people and 8,000,000 species.",
+    "chunks": ["ðˌɛɹ ɑɹ sˈɛvən bˈɪljən pˈipᵊl ænd ˈAt mˈɪljᵊn spˈiʃiz."]
+  },
+  {
+    "text": "The score was 3-2 after 90 minutes.",
+    "chunks": ["ðə skˈɔɹ wʌz θɹˈi tə tˈu ˈæftəɹ nˈIndi mˈɪnəts."]
+  },
+  {
+    "text": "Chapter IV begins on page 112.",
+    "chunks": ["ʧˈæptəɹ fˈɔɹ bəɡˈɪnz ˌɔn pˈAʤ wˈʌn hˈʌndɹəd ænd twˈɛlv."]
+  },
+  {
+    "text": "World War II ended in 1945.",
+    "chunks": ["wˈɜɹld wˈɔɹ tˈu ˈɛndᵻd ɪn nˌIntˈin fˌɔɹTifˈIv."]
+  },
+  {
+    "text": "His number is 42 and hers is 1,024.",
+    "chunks": ["hˌɪz nˈʌmbəɹ ɪz fˈɔɹTitˌu ænd hɜɹz ɪz wˈʌn θˈWzᵊnd ænd twˈɛntifˌɔɹ."]
+  },
+  {
+    "text": "The temperature rose from 18 to 25 degrees.",
+    "chunks": ["ðə tˈɛmpɹəʧəɹ ɹˈOz fɹʌm ˌAtˈin tə twˈɛntifˌIv dəɡɹˈiz."]
+  },
+  {
+    "text": "Pi is roughly 3.14159.",
+    "chunks": ["pˈI ɪz ɹˈʌfli θɹˈi pˈYnt wˈʌn fˈɔɹ wˈʌn fˈIv nˈIn."]
+  },
+  {
+    "text": "Route 66 runs through eight states.",
+    "chunks": ["ɹˈut sˈɪkstisˌɪks ɹˈʌnz θɹu ˈAt stˈAts."]
+  },
+  {
+    "text": "Send it to info@example.com by Friday.",
+    "chunks": ["sˈɛnd ɪt tʊ ˈimˌAl ədɹˈɛs bI fɹˈIdˌA."]
+  },
+  {
+    "text": "Visit www.example.org for more details.",
+    "chunks": ["vˈɪzət lˈɪŋk fɔɹ mˈɔɹ dətˈAlz."]
+  },
+  {
+    "text": "Turn left on Elm St. and then right on Oak Ave.",
+    "chunks": ["tˈɜɹn lˈɛft ˌɔn ˈɛlm stɹˈit ænd ðˈɛn ɹˈIt ˌɔn ˈOk ˈævənˌu"]
+  },
+  {
+    "text": "The quick brown fox jumps over the lazy dog.",
+    "chunks": ["ðə kwˈɪk bɹˈWn fˈɑks ʤˈʌmps ˈOvəɹ ðə lˈAzi dˈɔɡ."]
+  },
+  {
+    "text": "Sphinx of black quartz, judge my vow.",
+    "chunks": ["sfˈɪŋks ʌv blˈæk kwˈɔɹts, ʤˈʌʤ mI vˈW."]
+  },
+  {
+    "text": "How vexingly quick daft zebras jump!",
+    "chunks": ["hˌW vˈɛksɪŋli kwˈɪk dˈæft zˈibɹəz ʤˈʌmp!"]
+  },
+  {
+    "text": "Pack my box with five dozen liquor jugs.",
+    "chunks": ["pˈæk mI bˈɑks wɪð fˈIv dˈʌzᵊn lˈɪkəɹ ʤˈʌɡz."]
+  },
+  {
+    "text": "The archaeologist examined the hieroglyphics carefully.",
+    "chunks": ["ði ˌɑɹkiˈɑləʤɪst ɪɡzˈæmənd ðə hˌIəɹəɡlˈɪfɪks kˈɛɹfᵊli."]
+  },
+  {
+    "text": "Photosynthesis converts sunlight into chemical energy.",
+    "chunks": ["fˌOTəsˈɪnθəsɪs kˈɑnvˌɜɹts sˈʌnlˌIt ˈɪntu kˈɛməkᵊl ˈɛnəɹʤi."]
+  },
+  {
+    "text": "The neurosurgeon's colleague was remarkably conscientious.",
+    "chunks": ["ðə nˈʊɹOsˌɜɹʤᵊnz kˈɑliɡ wʌz ɹəmˈɑɹkəbli kˌɑnʧiˈɛnʧəs."]
+  },
+  {
+    "text": "Supercalifragilisticexpialidocious is a very long word.",
+    "chunks": ["sˌupəɹkˌæləfɹˌæʤəlˌɪstɪkˌɛkspiˌælədˈOʃəs ɪz ɐ vˈɛɹi lˈɔŋ wˈɜɹd."]
+  },
+  {
+    "text": "The algorithm's asymptotic complexity is quadratic.",
+    "chunks": ["ði ˈælɡəɹˌɪðəmz ˌæsəmptˈɑTɪk kəmplˈɛksəTi ɪz kwɑdɹˈæTɪk."]
+  },
+  {
+    "text": "Antidisestablishmentarianism was debated in parliament.",
+    "chunks": ["ˌæntidˌɪsəstˌæblɪʃməntˈɛɹiənˌɪzəm wʌz dᵻbˈATᵻd ɪn pˈɑɹləmᵊnt."]
+  },
+  {
+    "text": "Rhythm and syzygy are tricky words to spell.",
+    "chunks": ["ɹˈɪðəm ænd sˈɪzəʤi ɑɹ tɹˈɪki wˈɜɹdz tə spˈɛl."]
+  },
+  {
+    "text": "The colonel's yacht anchored near the quay.",
+    "chunks": ["ðə kˈɜɹnᵊlz jˈɑt ˈæŋkəɹd nˌɪɹ ðə kˈi."]
+  },
+  {
+    "text": "Worcestershire sauce pairs well with steak.",
+    "chunks": ["wˈʊstəɹʃˌɪɹ sˈɔs pˈɛɹz wˈɛl wɪð stˈAk."]
+  },
+  {
+    "text": "The choir sang a hymn in the old cathedral.",
+    "chunks": ["ðə kwˈIəɹ sˈæŋ ɐ hˈɪm ɪn ði ˈOld kəθˈidɹəl."]
+  },
+  {
+    "text": "Isn't it wonderful when everything works?",
+    "chunks": ["ˈɪzᵊnt ɪt wˈʌndəɹfᵊl wˌɛn ˈɛvəɹiθˌɪŋ wˈɜɹks?"]
+  },
+  {
+    "text": "Have you ever been to Tokyo, Paris, or Buenos Aires?",
+    "chunks": ["hˌæv ju ˈɛvəɹ bɪn tə tˈOkiˌO, pˈɛɹəs, ɔɹ bwˈAnOs ˈɛɹz?"]
+  },
+  {
+    "text": "Why would anyone want to do that?",
+    "chunks": ["wˌI wʊd ˈɛniwˌʌn wˈɑnt tə dˈu ðˈæt?"]
+  },
+  {
+    "text": "Do you think it will rain tomorrow?",
+    "chunks": ["dˈu ju θˈɪŋk ɪt wɪl ɹˈAn təmˈɑɹO?"]
+  },
+  {
+    "text": "Where did you put the keys?",
+    "chunks": ["wˌɛɹ dˈɪd ju pˌʊt ðə kˈiz?"]
+  },
+  {
+    "text": "Absolutely not!",
+    "chunks": ["ˈæbsəlˌutli nˌɑt!"]
+  },
+  {
+    "text": "Yes, of course.",
+    "chunks": ["jˈɛs, ʌv kˈɔɹs."]
+  },
+  {
+    "text": "No.",
+    "chunks": ["nˈO."]
+  },
+  {
+    "text": "Hmm, let me think about it.",
+    "chunks": ["hmm, lˈɛt mˌi θˈɪŋk əbˈWt ɪt."]
+  },
+  {
+    "text": "Okay, okay, I get it.",
+    "chunks": ["ˌOkˈA, ˌOkˈA, ˌI ɡɛt ɪt."]
+  },
+  {
+    "text": "To be or not to be, that is the question.",
+    "chunks": ["tə bi ɔɹ nˌɑt tə bˈi, ðˈæt ɪz ðə kwˈɛsʧᵊn."]
+  },
+  {
+    "text": "All that glitters is not gold.",
+    "chunks": ["ˈɔl ðæt ɡlˈɪTəɹz ɪz nˌɑt ɡˈOld."]
+  },
+  {
+    "text": "It was the best of times, it was the worst of times.",
+    "chunks": ["ˌɪt wʌz ðə bˈɛst ʌv tˈImz, ɪt wʌz ðə wˈɜɹst ʌv tˈImz."]
+  },
+  {
+    "text": "Call me Ishmael.",
+    "chunks": ["kˈɔl mˌi ˈɪʃmAᵊl."]
+  },
+  {
+    "text": "In a hole in the ground there lived a hobbit.",
+    "chunks": ["ɪn ɐ hˈOl ɪn ðə ɡɹˈWnd ðɛɹ lˈɪvd ɐ hˈɑbət."]
+  },
+  {
+    "text": "The children played in the garden while their parents talked.",
+    "chunks": ["ðə ʧˈɪldɹᵊn plˈAd ɪn ðə ɡˈɑɹdən wˌIl ðɛɹ pˈɛɹᵊnts tˈɔkt."]
+  },
+  {
+    "text": "After the storm passed, the village slowly returned to normal.",
+    "chunks": ["ˈæftəɹ ðə stˈɔɹm pˈæst, ðə vˈɪlɪʤ slˈOli ɹətˈɜɹnd tə nˈɔɹmᵊl."]
+  },
+  {
+    "text": "Although it was late, nobody wanted to go to sleep.",
+    "chunks": ["ɔlðˈO ɪt wʌz lˈAt, nˈObˌɑdi wˈɑntᵻd tə ɡˌO tə slˈip."]
+  },
+  {
+    "text": "If you heat ice, it melts; if you cool water, it freezes.",
+    "chunks": ["ˌɪf ju hˈit ˈIs, ɪt mˈɛlts; ɪf ju kˈul wˈɔTəɹ, ɪt fɹˈizᵻz."]
+  },
+  {
+    "text": "The more you practice, the better you become.",
+    "chunks": ["ðə mˈɔɹ ju pɹˈæktəs, ðə bˈɛTəɹ ju bəkˈʌm."]
+  },
+  {
+    "text": "Neither the teacher nor the students knew the answer.",
+    "chunks": ["nˈiðəɹ ðə tˈiʧəɹ nˈɔɹ ðə stˈudᵊnts nˈu ði ˈænsəɹ."]
+  },
+  {
+    "text": "Not only did she win, but she also broke the record.",
+    "chunks": ["nˌɑt ˈOnli dˈɪd ʃi wˈɪn, bˌʌt ʃi ˈɔlsO bɹˈOk ðə ɹˈɛkəɹd."]
+  },
+  {
+    "text": "Despite the heavy rain, the marathon continued as planned.",
+    "chunks": ["dəspˈIt ðə hˈɛvi ɹˈAn, ðə mˈɛɹəθˌɑn kəntˈɪnjud æz plˈænd."]
+  },
+  {
+    "text": "Because the bridge was closed, we took the long way home.",
+    "chunks": ["bəkˈʌz ðə bɹˈɪʤ wʌz klˈOzd, wi tˈʊk ðə lˈɔŋ wˈA hˈOm."]
+  },
+  {
+    "text": "Once upon a time, a curious fox wandered into the city.",
+    "chunks": ["wˈʌns əpˈɑn ɐ tˈIm, ɐ kjˈʊɹiəs fˈɑks wˈɑndəɹd ˈɪntu ðə sˈɪTi."]
+  },
+  {
+    "text": "The old lighthouse keeper watched the ships pass every night, counting them one by one, and writing their names in a worn leather notebook that he kept beside his bed.",
+    "chunks": [
+      "ði ˈOld lˈIthˌWs kˈipəɹ wˈɑʧt ðə ʃˈɪps pˈæs ˈɛvəɹi nˈIt, kˈWntɪŋ ðˌɛm wˈʌn bI wˈʌn, ænd ɹˈITɪŋ ðɛɹ nˈAmz ɪn ɐ wˈɔɹn lˈɛðəɹ nˈOtbˌʊk ðæt hi kˈɛpt bəsˈId hɪz bˈɛd."
+    ]
+  },
+  {
+    "text": "When the orchestra finally began to play, the audience fell silent, and for nearly an hour nobody moved, coughed, or whispered, as if the music had cast a spell over the entire hall.",
+    "chunks": [
+      "wˌɛn ði ˈɔɹkəstɹə fˈInᵊli bəɡˈæn tə plˈA, ði ˈɔdiəns fˈɛl sˈIlənt, ænd fɔɹ nˈɪɹli ɐn ˈWəɹ nˈObˌɑdi mˈuvd, kˈɔft, ɔɹ wˈɪspəɹd, æz ɪf ðə mjˈuzɪk hæd kˈæst ɐ spˈɛl ˈOvəɹ ði əntˈIəɹ hˈɔl."
+    ]
+  },
+  {
+    "text": "Scientists have discovered a new species of frog in the rainforest, and they believe it may help explain how amphibians adapt to rapidly changing climates.",
+    "chunks": [
+      "sˈIəntɪsts hæv dəskˈʌvəɹd ɐ nˈu spˈiʃiz ʌv fɹˈɔɡ ɪn ðə ɹˈAnfˌɔɹəst, ænd ðA bəlˈiv ɪt mˈA hˈɛlp ɪksplˈAn hˌW æmpfˈɪbiənz ədˈæpt tə ɹˈæpədli ʧˈAnʤɪŋ klˈIməts."
+    ]
+  },
+  {
+    "text": "The committee reviewed the proposal, raised several concerns about the budget, and asked the authors to submit a revised version within thirty days.",
+    "chunks": [
+      "ðə kəmˈɪTi ɹəvjˈud ðə pɹəpˈOzᵊl, ɹˈAzd sˈɛvəɹəl kənsˈɜɹnz əbˈWt ðə bˈʌʤət, ænd ˈæskt ði ˈɔθəɹz tə səbmˈɪt ɐ ɹəvˈIzd vˈɜɹʒən wɪðˈɪn θˈɜɹTi dˈAz."
+    ]
+  },
+  {
+    "text": "She opened the letter, read it twice, folded it carefully, and placed it back in the envelope without saying a word.",
+    "chunks": [
+      "ʃˌi ˈOpᵊnd ðə lˈɛTəɹ, ɹˈɛd ɪt twˈIs, fˈOldᵻd ɪt kˈɛɹfᵊli, ænd plˈAst ɪt bˈæk ɪn ði ˈɛnvəlˌOp wɪðˈWt sˈAɪŋ ɐ wˈɜɹd."
+    ]
+  },
+  {
+    "text": "Our flight was delayed by three hours, so we spent the afternoon wandering through the airport, trying different kinds of coffee and watching planes take off.",
+    "chunks": [
+      "ˌWəɹ flˈIt wʌz dəlˈAd bI θɹˈi ˈWəɹz, sˌO wi spˈɛnt ði ˌæftəɹnˈun wˈɑndəɹɪŋ θɹu ði ˈɛɹpˌɔɹt, tɹˈIɪŋ dˈɪfəɹənt kˈIndz ʌv kˈɔfi ænd wˈɑʧɪŋ plˈAnz tˈAk ˈɔf."
+    ]
+  },
+  {
+    "text": "The museum's new exhibit features paintings, sculptures, and photographs from artists across five continents, many of whom have never been shown in this country before.",
+    "chunks": [
+      "ðə mjuzˈiəmz nˈu ɪɡzˈɪbət fˈiʧəɹz pˈAntɪŋz, skˈʌlpʧəɹz, ænd fˈOTəɡɹˌæfz fɹʌm ˈɑɹTɪsts əkɹˈɔs fˈIv kˈɑntᵊnənts, mˈɛni ʌv hˈum hæv nˈɛvəɹ bɪn ʃˈOn ɪn ðɪs kˈʌntɹi bəfˈɔɹ."
+    ]
+  },
+  {
+    "text": "Running a small business requires patience, creativity, and a willingness to learn from mistakes, especially during the first few difficult years.",
+    "chunks": [
+      "ɹˈʌnɪŋ ɐ smˈɔl bˈɪznəs ɹəkwˈIəɹz pˈAʃəns, kɹˌiAtˈɪvəTi, ænd ɐ wˈɪlɪŋnəs tə lˈɜɹn fɹʌm məstˈAks, əspˈɛʃəli dˈʊɹɪŋ ðə fˈɜɹst fjˈu dˈɪfəkəlt jˈɪɹz."
+    ]
+  },
+  {
+    "text": "The recipe calls for two cups of flour, one cup of sugar, three eggs, and a pinch of salt, mixed together until the batter is smooth.",
+    "chunks": [
+      "ðə ɹˈɛsəpˌi kˈɔlz fɔɹ tˈu kˈʌps ʌv flˈWəɹ, wˈʌn kˈʌp ʌv ʃˈʊɡəɹ, θɹˈi ˈɛɡz, ænd ɐ pˈɪnʧ ʌv sˈɔlt, mˈɪkst təɡˈɛðəɹ ˌʌntˈɪl ðə bˈæTəɹ ɪz smˈuð."
+    ]
+  },
+  {
+    "text": "I've been meaning to call you, but things have been hectic at work lately, and I keep forgetting.",
+    "chunks": [
+      "ˌIv bɪn mˈinɪŋ tə kˈɔl ju, bˌʌt θˈɪŋz hæv bɪn hˈɛktɪk æt wˈɜɹk lˈAtli, ænd ˌI kˈip fəɹɡˈɛTɪŋ."
+    ]
+  },
+  {
+    "text": "They're planning a surprise party for their grandmother's ninetieth birthday next weekend.",
+    "chunks": [
+      "ðˌɛɹ plˈænɪŋ ɐ səɹpɹˈIz pˈɑɹTi fɔɹ ðɛɹ ɡɹˈændmˌʌðəɹz nˈIndiəθ bˈɜɹθdˌA nˈɛkst wˈikˌɛnd."
+    ]
+  },
+  {
+    "text": "You'd better hurry up, or we'll miss the beginning of the movie.",
+    "chunks": ["jˌud bˈɛTəɹ hˈɜɹi ˌʌp, ɔɹ wil mˈɪs ðə bəɡˈɪnɪŋ ʌv ðə mˈuvi."]
+  },
+  {
+    "text": "The weather forecast predicts sunshine in the morning, clouds in the afternoon, and thunderstorms overnight.",
+    "chunks": [
+      "ðə wˈɛðəɹ fˈɔɹkˌæst pɹidˈɪkts sˈʌnʃˌIn ɪn ðə mˈɔɹnɪŋ, klˈWdz ɪn ði ˌæftəɹnˈun, ænd θˈʌndəɹstˌɔɹmz ˌOvəɹnˈIt."
+    ]
+  },
+  {
+    "text": "Welcome to the demonstration of our new text to speech system.",
+    "chunks": ["wˈɛlkəm tə ðə dˌɛmənstɹˈAʃən ʌv ˌWəɹ nˈu tˈɛkst tə spˈiʧ sˈɪstəm."]
+  },
+  {
+    "text": "Please enter your password and press the green button.",
+    "chunks": ["plˈiz ˈɛntəɹ jʊɹ pˈæswˌɜɹd ænd pɹˈɛs ðə ɡɹˈin bˈʌtn."]
+  },
+  {
+    "text": "Your order has been shipped and will arrive within two business days.",
+    "chunks": ["jˌʊɹ ˈɔɹdəɹ hæz bɪn ʃˈɪpt ænd wɪl əɹˈIv wɪðˈɪn tˈu bˈɪznəs dˈAz."]
+  },
+  {
+    "text": "Warning: the battery is low. Please connect the charger.",
+    "chunks": ["wˈɔɹnɪŋ, ðə bˈæTəɹi ɪz lˈO. plˈiz kənˈɛkt ðə ʧˈɑɹʤəɹ."]
+  },
+  {
+    "text": "Thank you for calling. Your call is important to us.",
+    "chunks": ["θˈæŋk ju fɔɹ kˈɔlɪŋ. jˌʊɹ kˈɔl ɪz ɪmpˈɔɹtᵊnt tʊ ˌʌs."]
+  },
+  {
+    "text": "Press one for English, press two for Spanish.",
+    "chunks": ["pɹˈɛs wˈʌn fɔɹ ˈɪŋɡlɪʃ, pɹˈɛs tˈu fɔɹ spˈænɪʃ."]
+  },
+  {
+    "text": "The next station is Central Park. Doors open on the left.",
+    "chunks": ["ðə nˈɛkst stˈAʃən ɪz sˈɛntɹəl pˈɑɹk. dˈɔɹz ˈOpᵊn ˌɔn ðə lˈɛft."]
+  },
+  {
+    "text": "Turn right in two hundred meters, then continue straight ahead.",
+    "chunks": ["tˈɜɹn ɹˈIt ɪn tˈu hˈʌndɹəd mˈiTəɹz, ðˈɛn kəntˈɪnju stɹˈAt əhˈɛd."]
+  },
+  {
+    "text": "Error: the file could not be found.",
+    "chunks": ["ˈɛɹəɹ, ðə fˈIl kʊd nˌɑt bi fˈWnd."]
+  },
+  {
+    "text": "The quick, quiet, quirky quokka quietly quit.",
+    "chunks": ["ðə kwˈɪk, kwˈIət, kwˈɜɹki kwˈɑkə kwˈIətli kwˈɪt."]
+  },
+  {
+    "text": "She sells seashells by the seashore.",
+    "chunks": ["ʃˌi sˈɛlz sˈiʃˌɛlz bI ðə sˈiʃˌɔɹ."]
+  },
+  {
+    "text": "Peter Piper picked a peck of pickled peppers.",
+    "chunks": ["pˈiTəɹ pˈIpəɹ pˈɪkt ɐ pˈɛk ʌv pˈɪkəld pˈɛpəɹz."]
+  },
+  {
+    "text": "How much wood would a woodchuck chuck if a woodchuck could chuck wood?",
+    "chunks": ["hˌW mˈʌʧ wˈʊd wʊd ɐ wˈʊdʧˌʌk ʧˈʌk ɪf ɐ wˈʊdʧˌʌk kʊd ʧˈʌk wˈʊd?"]
+  },
+  {
+    "text": "Unique New York, unique New York, you know you need unique New York.",
+    "chunks": ["jˌunˈik nˈu jˈɔɹk, jˌunˈik nˈu jˈɔɹk, ju nˈO ju nˈid jˌunˈik nˈu jˈɔɹk."]
+  },
+  {
+    "text": "The sixth sick sheikh's sixth sheep's sick.",
+    "chunks": ["ðə sˈɪksθ sˈɪk ʃˈiks sˈɪksθ ʃˈips sˈɪk."]
+  },
+  {
+    "text": "Red lorry, yellow lorry.",
+    "chunks": ["ɹˈɛd lˈɔɹi, jˈɛlO lˈɔɹi."]
+  },
+  {
+    "text": "The gr8 b4 l8r text was hard to read.",
+    "chunks": ["ði ɡəɹˈA ˈAt bˈi fˈɔɹ ˈɛl ˈAt ˈɑɹ tˈɛkst wʌz hˈɑɹd tə ɹˈid."]
+  },
+  {
+    "text": "He scored 100 points in the game.",
+    "chunks": ["hˌi skˈɔɹd wˈʌn hˈʌndɹəd pˈYnts ɪn ðə ɡˈAm."]
+  },
+  {
+    "text": "The year 2000 problem worried many engineers.",
+    "chunks": ["ðə jˈɪɹ tˈu θˈWzᵊnd pɹˈɑbləm wˈɜɹid mˈɛni ˌɛnʤənˈɪɹz."]
+  },
+  {
+    "text": "Room 101 is on the 3rd floor.",
+    "chunks": ["ɹˈum wˈʌn hˈʌndɹəd ænd wˈʌn ɪz ˌɔn ðə θˈɜɹd flˈɔɹ."]
+  },
+  {
+    "text": "They sold 12 apples, 3 pears and 1 melon.",
+    "chunks": ["ðˌA sˈOld twˈɛlv ˈæpᵊlz, θɹˈi pˈɛɹz ænd wˈʌn mˈɛlən."]
+  },
+  {
+    "text": "Pokémon and naïve café owners enjoy crème brûlée.",
+    "chunks": ["pˈOkAmən ænd nˌIˈiv kəfˈA ˈOnəɹz ɪnʤˈY kɹˈim bɹulˈi."]
+  },
+  {
+    "text": "Björk and Søren visited the fjords near Ålesund.",
+    "chunks": ["bjˈɔɹk ænd sˈɔɹən vˈɪzɪTᵻd ðə fiˈɔɹdz nˌɪɹ ˈAlsˌʌnd."]
+  },
+  {
+    "text": "The jalapeño piñata was a hit at the fiesta.",
+    "chunks": ["ðə hˌæləpˈinjO pɪnˈATə wʌz ɐ hˈɪt æt ðə fiˈɛstə."]
+  },
+  {
+    "text": "Façade, résumé, and déjà vu are borrowed words.",
+    "chunks": ["fəsˈɑd, ɹəzˈum, ænd dˈiʤə vˈu ɑɹ bˈɑɹOd wˈɜɹdz."]
+  },
+  {
+    "text": "The patient's x-ray showed a hairline fracture.",
+    "chunks": ["ðə pˈAʃənts ˈɛksɹˌA ʃˈOd ɐ hˈɛɹlˌIn fɹˈækʧəɹ."]
+  },
+  {
+    "text": "Self-driving cars use state-of-the-art sensors.",
+    "chunks": ["sˌɛlfdɹˈIvɪŋ kˈɑɹz jˈuz stˈAtʌvðiˈɑɹt sˈɛnsəɹz."]
+  },
+  {
+    "text": "The well-known author signed twenty-five copies.",
+    "chunks": ["ðə wˌɛlnˈOn ˈɔθəɹ sˈInd twˈɛntifˌIv kˈɑpiz."]
+  },
+  {
+    "text": "Mother-in-law jokes are rarely funny.",
+    "chunks": ["mˈʌðəɹənlˌɔ ʤˈOks ɑɹ ɹˈɛɹli fˈʌni."]
+  },
+  {
+    "text": "He re-entered the building after a co-worker called.",
+    "chunks": ["hˌi ɹiˈɛntəɹd ðə bˈɪldɪŋ ˈæftəɹ ɐ kˈOwˌɜɹkəɹ kˈɔld."]
+  },
+  {
+    "text": "Because the bridge was closed, we took the long way home. Once upon a time, a curious fox wandered into the city. The old lighthouse keeper watched the ships pass every night, counting them one by one, and writing their names in a worn leather notebook that he kept beside his bed. When the orchestra finally began to play, the audience fell silent, and for nearly an hour nobody moved, coughed, or whispered, as if the music had cast a spell over the entire hall. Scientists have discovered a new species of frog in the rainforest, and they believe it may help explain how amphibians adapt to rapidly changing climates. The committee reviewed the proposal, raised several concerns about the budget, and asked the authors to submit a revised version within thirty days. She opened the letter, read it twice, folded it carefully, and placed it back in the envelope without saying a word. Our flight was delayed by three hours, so we spent the afternoon wandering through the airport, trying different kinds of coffee and watching planes take off. The museum's new exhibit features paintings, sculptures, and photographs from artists across five continents, many of whom have never been shown in this country before. Running a small business requires patience, creativity, and a willingness to learn from mistakes, especially during the first few difficult years. The recipe calls for two cups of flour, one cup of sugar, three eggs, and a pinch of salt, mixed together until the batter is smooth. I've been meaning to call you, but things have been hectic at work lately, and I keep forgetting. They're planning a surprise party for their grandmother's ninetieth birthday next weekend.",
+    "chunks": [
+      "bəkˈʌz ðə bɹˈɪʤ wʌz klˈOzd, wi tˈʊk ðə lˈɔŋ wˈA hˈOm. wˈʌns əpˈɑn ɐ tˈIm, ɐ kjˈʊɹiəs fˈɑks wˈɑndəɹd ˈɪntu ðə sˈɪTi. ði ˈOld lˈIthˌWs kˈipəɹ wˈɑʧt ðə ʃˈɪps pˈæs ˈɛvəɹi nˈIt, kˈWntɪŋ ðˌɛm wˈʌn bI wˈʌn, ænd ɹˈITɪŋ ðɛɹ nˈAmz ɪn ɐ wˈɔɹn lˈɛðəɹ nˈOtbˌʊk ðæt hi kˈɛpt bəsˈId hɪz bˈɛd.",
+      "wˌɛn ði ˈɔɹkəstɹə fˈInᵊli bəɡˈæn tə plˈA, ði ˈɔdiəns fˈɛl sˈIlənt, ænd fɔɹ nˈɪɹli ɐn ˈWəɹ nˈObˌɑdi mˈuvd, kˈɔft, ɔɹ wˈɪspəɹd, æz ɪf ðə mjˈuzɪk hæd kˈæst ɐ spˈɛl ˈOvəɹ ði əntˈIəɹ hˈɔl. sˈIəntɪsts hæv dəskˈʌvəɹd ɐ nˈu spˈiʃiz ʌv fɹˈɔɡ ɪn ðə ɹˈAnfˌɔɹəst, ænd ðA bəlˈiv ɪt mˈA hˈɛlp ɪksplˈAn hˌW æmpfˈɪbiənz ədˈæpt tə ɹˈæpədli ʧˈAnʤɪŋ klˈIməts.",
+      "ðə kəmˈɪTi ɹəvjˈud ðə pɹəpˈOzᵊl, ɹˈAzd sˈɛvəɹəl kənsˈɜɹnz əbˈWt ðə bˈʌʤət, ænd ˈæskt ði ˈɔθəɹz tə səbmˈɪt ɐ ɹəvˈIzd vˈɜɹʒən wɪðˈɪn θˈɜɹTi dˈAz. ʃˌi ˈOpᵊnd ðə lˈɛTəɹ, ɹˈɛd ɪt twˈIs, fˈOldᵻd ɪt kˈɛɹfᵊli, ænd plˈAst ɪt bˈæk ɪn ði ˈɛnvəlˌOp wɪðˈWt sˈAɪŋ ɐ wˈɜɹd.",
+      "ˌWəɹ flˈIt wʌz dəlˈAd bI θɹˈi ˈWəɹz, sˌO wi spˈɛnt ði ˌæftəɹnˈun wˈɑndəɹɪŋ θɹu ði ˈɛɹpˌɔɹt, tɹˈIɪŋ dˈɪfəɹənt kˈIndz ʌv kˈɔfi ænd wˈɑʧɪŋ plˈAnz tˈAk ˈɔf. ðə mjuzˈiəmz nˈu ɪɡzˈɪbət fˈiʧəɹz pˈAntɪŋz, skˈʌlpʧəɹz, ænd fˈOTəɡɹˌæfz fɹʌm ˈɑɹTɪsts əkɹˈɔs fˈIv kˈɑntᵊnənts, mˈɛni ʌv hˈum hæv nˈɛvəɹ bɪn ʃˈOn ɪn ðɪs kˈʌntɹi bəfˈɔɹ.",
+      "ɹˈʌnɪŋ ɐ smˈɔl bˈɪznəs ɹəkwˈIəɹz pˈAʃəns, kɹˌiAtˈɪvəTi, ænd ɐ wˈɪlɪŋnəs tə lˈɜɹn fɹʌm məstˈAks, əspˈɛʃəli dˈʊɹɪŋ ðə fˈɜɹst fjˈu dˈɪfəkəlt jˈɪɹz. ðə ɹˈɛsəpˌi kˈɔlz fɔɹ tˈu kˈʌps ʌv flˈWəɹ, wˈʌn kˈʌp ʌv ʃˈʊɡəɹ, θɹˈi ˈɛɡz, ænd ɐ pˈɪnʧ ʌv sˈɔlt, mˈɪkst təɡˈɛðəɹ ˌʌntˈɪl ðə bˈæTəɹ ɪz smˈuð.",
+      "ˌIv bɪn mˈinɪŋ tə kˈɔl ju, bˌʌt θˈɪŋz hæv bɪn hˈɛktɪk æt wˈɜɹk lˈAtli, ænd ˌI kˈip fəɹɡˈɛTɪŋ. ðˌɛɹ plˈænɪŋ ɐ səɹpɹˈIz pˈɑɹTi fɔɹ ðɛɹ ɡɹˈændmˌʌðəɹz nˈIndiəθ bˈɜɹθdˌA nˈɛkst wˈikˌɛnd."
+    ]
+  },
+  {
+    "text": "The birch canoe slid on the smooth planks. Glue the sheet to the dark blue background. It's easy to tell the depth of a well. These days a chicken leg is a rare dish. Rice is often served in round bowls. The juice of lemons makes fine punch. The box was thrown beside the parked truck. The hogs were fed chopped corn and garbage. Four hours of steady work faced us. A large size in stockings is hard to sell. The boy was there when the sun rose. A rod is used to catch pink salmon. The source of the huge river is the clear spring. Kick the ball straight and follow through. Help the woman get back to her feet. A pot of tea helps to pass the evening. Smoky fires lack flame and heat. The soft cushion broke the man's fall. The salt breeze came across from the sea. The girl at the booth sold fifty bonds. The small pup gnawed a hole in the sock. The fish twisted and turned on the bent hook. Press the pants and sew a button on the vest. The swan dive was far short of perfect. The beauty of the view stunned the young boy. Two blue fish swam in the tank. Her purse was full of useless trash. The colt reared and threw the tall rider. It snowed, rained, and hailed the same morning. Read verse out loud for pleasure.",
+    "chunks": [
+      "ðə bˈɜɹʧ kənˈu slˈɪd ˌɔn ðə smˈuð plˈæŋks. ɡlˈu ðə ʃˈit tə ðə dˈɑɹk blˈu bˈækɡɹˌWnd. ˌɪts ˈizi tə tˈɛl ðə dˈɛpθ ʌv ɐ wˈɛl. ðˌiz dˈAz ɐ ʧˈɪkən lˈɛɡ ɪz ɐ ɹˈɛɹ dˈɪʃ. ɹˈIs ɪz ˈɔfᵊn sˈɜɹvd ɪn ɹˈWnd bˈOlz. ðə ʤˈus ʌv lˈɛmənz mˌAks fˈIn pˈʌnʧ. ðə bˈɑks wʌz θɹˈOn bəsˈId ðə pˈɑɹkt tɹˈʌk. ðə hˈɔɡz wɜɹ fˈɛd ʧˈɑpt kˈɔɹn ænd ɡˈɑɹbɪʤ.",
+      "fˈɔɹ ˈWəɹz ʌv stˈɛdi wˈɜɹk fˈAst ˌʌs. ɐ lˈɑɹʤ sˈIz ɪn stˈɑkɪŋz ɪz hˈɑɹd tə sˈɛl. ðə bˈY wʌz ðɛɹ wˌɛn ðə sˈʌn ɹˈOz. ɐ ɹˈɑd ɪz jˈuzd tə kˈɛʧ pˈɪŋk sˈæmən. ðə sˈɔɹs ʌv ðə hjˈuʤ ɹˈɪvəɹ ɪz ðə klˈɪɹ spɹˈɪŋ. kˈɪk ðə bˈɔl stɹˈAt ænd fˈɑlO θɹˈu. hˈɛlp ðə wˈʊmən ɡɛt bˈæk tə hɜɹ fˈit. ɐ pˈɑt ʌv tˈi hˈɛlps tə pˈæs ði ˈivnɪŋ. smˈOki fˈIəɹz lˈæk flˈAm ænd hˈit.",
+      "ðə sˈɔft kˈʊʃən bɹˈOk ðə mˈænz fˈɔl. ðə sˈɔlt bɹˈiz kˈAm əkɹˈɔs fɹʌm ðə sˈi. ðə ɡˈɜɹl æt ðə bˈuθ sˈOld fˈɪfti bˈɑndz. ðə smˈɔl pˈʌp nˈɔd ɐ hˈOl ɪn ðə sˈɑk. ðə fˈɪʃ twˈɪstᵻd ænd tˈɜɹnd ˌɔn ðə bˈɛnt hˈʊk. pɹˈɛs ðə pˈænts ænd sˈO ɐ bˈʌtn ˌɔn ðə vˈɛst. ðə swˈɑn dˈIv wʌz fˈɑɹ ʃˈɔɹt ʌv pˈɜɹfəkt. ðə bjˈuTi ʌv ðə vjˈu stˈʌnd ðə jˈʌŋ bˈY.",
+      "tˈu blˈu fˈɪʃ swˈæm ɪn ðə tˈæŋk. hˌɜɹ pˈɜɹs wʌz fˈʊl ʌv jˈusləs tɹˈæʃ. ðə kˈOlt ɹˈɪɹd ænd θɹˈu ðə tˈɔl ɹˈIdəɹ. ˌɪt snˈOd, ɹˈAnd, ænd hˈAld ðə sˈAm mˈɔɹnɪŋ. ɹˈid vˈɜɹs ˈWt lˈWd fɔɹ plˈɛʒəɹ."
+    ]
+  }
+]

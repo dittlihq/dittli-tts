@@ -1,0 +1,109 @@
+[
+  ["It cost $5.99 at the store.", "It cost five dollars and ninety-nine cents at the store."],
+  ["Dr. Smith lives on St. Paul St.", "Doctor Smith lives on Saint Paul Street."],
+  [
+    "The meeting is at 3:45pm on 2026-10-13.",
+    "The meeting is at three forty-five PM on October thirteenth, twenty twenty-six."
+  ],
+  [
+    "NASA's budget rose 12% to $24.5B.",
+    "NASA's budget rose twelve percent to twenty-four point five billion dollars."
+  ],
+  ["Chapter IV, section 3b.", "Chapter four, section 3b."],
+  ["Call 555-0123 ext. 42.", "Call five five five, zero one two, three extension forty-two."],
+  ["He ran 5km in 22min.", "He ran five kilometres in twenty-two minutes."],
+  ["The temperature is -3°C today.", "The temperature is minus three degrees Celsius today."],
+  ["e.g. apples, i.e. fruit, etc.", "for example, apples, that is, fruit, etcetera"],
+  [
+    "She owns 1,234 books & 7 cats.",
+    "She owns one thousand, two hundred and thirty-four books and seven cats."
+  ],
+  ["Flight AA1234 departs from JFK at 07:05.", "Flight AA1234 departs from JFK at seven oh five."],
+  [
+    "Version 2.0.1 fixes 3/4 of the bugs.",
+    "Version two point zero point one fixes three quarters of the bugs."
+  ],
+  [
+    "Revenue grew 150% to $1.2B in Q3 2025.",
+    "Revenue grew one hundred and fifty percent to one point two billion dollars in Q3 twenty twenty-five."
+  ],
+  [
+    "Mix 250ml water with 1.5kg flour at 180°C.",
+    "Mix two hundred and fifty millilitres water with one point five kilograms flour at one hundred and eighty degrees Celsius."
+  ],
+  ["Visit https://example.com or email a@b.com.", "Visit link or email email address."],
+  [
+    "The 3rd of May, 1999 — see pages 10-15.",
+    "The third of May, nineteen ninety-nine - see pages ten to fifteen."
+  ],
+  ["Meet me at 9am. Then lunch at 12:00.", "Meet me at nine AM. Then lunch at twelve o'clock."],
+  ["It was 1 in long and 1 mi away.", "It was one inche long and one mile away."],
+  [
+    "He paid $1 and got $0.01 back, then $3.50 more.",
+    "He paid one dollar and got zero dollars and one cent back, then three dollars and fifty cents more."
+  ],
+  [
+    "The year 1905 and 2010 and 1066 and 1999.",
+    "The year nineteen oh-five and twenty ten and one thousand and sixty-six and nineteen ninety-nine."
+  ],
+  [
+    "Call (800) 555-1234 or +1 212 555 0199 now.",
+    "Call (eight hundred) five five five, one two three, four or plus one, two one two, five five five, zero one nine nine now."
+  ],
+  [
+    "On 12/25/99 and 1/2/2003 we met.",
+    "On December twenty-fifth, nineteen ninety-nine and January second, two thousand and three we met."
+  ],
+  [
+    "March 5, 2024 was a Tue. and Jan. was cold.",
+    "March fifth, twenty twenty-four was a Tuesday and January was cold."
+  ],
+  ["World War II ended; Part iii begins.", "World War two ended; Part three begins."],
+  [
+    "He scored 21st, 102nd and 1,000th place.",
+    "He scored twenty-first, one hundred and second and onezeroth place."
+  ],
+  [
+    "The ratio was 1/3 to 2/7 vs. last year.",
+    "The ratio was a third to two sevenths versus. last year."
+  ],
+  [
+    "Temperatures of 98.6°F are normal.",
+    "Temperatures of ninety-eight point six degrees Fahrenheit are normal."
+  ],
+  [
+    "Prices rose 5.5M and fell 3K, then 2T.",
+    "Prices rose five point five million and fell three thousand, then two trillion."
+  ],
+  [
+    "At 00:30 and 23:15 and 12:05am.",
+    "At twelve thirty AM and twenty-three fifteen and twelve oh five AM."
+  ],
+  [
+    "Mr. and Mrs. Jones met Prof. X at Ave. Q on No. 9.",
+    "Mister and Missus Jones met Professor X at Avenue Q on number nine."
+  ],
+  [
+    "x = y + 2 < 5 > 3 ~ 4 × 6 ÷ 2.",
+    "x equals y plus two less than five greater than three about four times six divided by two."
+  ],
+  [
+    "The file is 3.5MB, the link 10mbps.",
+    "The file is three point five megabytes, the link 10mbps."
+  ],
+  ["She said \"hello\" and left… quietly.", "She said \"hello\" and left... quietly."],
+  [
+    "Ranges 1-10, 20 – 30, and 40—50 apply.",
+    "Ranges one to ten, twenty to thirty, and forty to fifty apply."
+  ],
+  ["I have -5 apples and a-1 grade.", "I have minus five apples and a-one grade."],
+  ["Email first.last+tag@mail.example.co.uk today.", "Email email address today."],
+  [
+    "Room 101, floor 3, building 1,000,000.",
+    "Room one hundred and one, floor three, building one million."
+  ],
+  [
+    "It's 3.14159 and 0.5 and .75 too.",
+    "It's three point one four one five nine and zero point five and. seventy-five too."
+  ]
+]

@@ -1,52 +1,33 @@
-[build-system]
-requires = ["setuptools>=64", "wheel"]
-build-backend = "setuptools.build_meta"
+# Python dev tooling for the npm packs: the German G2P source of truth
+# (src/dittli_tts/text/german.py), its tests, and the pack/engine
+# build scripts. Not published.
 
 [project]
 name = "dittli-tts"
-version = "0.1.0"
-description = "Lightweight browser-first TTS with English and German support (~1.6M params)"
+version = "2.0.0"
+description = "Dev tooling for the DittliTTS npm packages"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
-classifiers = [
-    "License :: OSI Approved :: Apache Software License",
-    "Programming Language :: Python :: 3",
-    "Topic :: Multimedia :: Sound/Audio :: Speech",
-]
-dependencies = [
-    "torch>=2.0",
-    "torchaudio>=2.0",
-    "soundfile",
-    "g2p-en",
-    "nltk",
-    "numba",
-]
+classifiers = ["Private :: Do Not Upload"]
+dependencies = []
 
-[project.optional-dependencies]
-demo = [
-    "gradio",
-]
+# scripts/build_pack.py and export_engine_weights.py need numpy; the English pack
+# build also reads the `misaki` package's data, and dump_engine_reference.py needs
+# torch and the upstream Python package (all three installed ad hoc, not locked).
+[dependency-groups]
 dev = [
+    "numpy",
     "pytest",
     "ruff",
-    "ty",
 ]
-
-# PEP 735 dependency group, installed in isolation by the lint CI job via
-# `uv sync --only-group lint` — pulls only ruff, not the project's heavy base
-# dependencies (torch etc.), which are irrelevant to static analysis.
-[dependency-groups]
+# Installed alone by the lint CI job via `uv sync --only-group lint`.
 lint = [
     "ruff",
 ]
 
-[project.scripts]
-dittli-tts = "dittli_tts.inference.engine:main"
-
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["dittli_tts*"]
+[tool.uv]
+package = false
 
 [tool.ruff]
 target-version = "py310"
@@ -56,35 +37,14 @@ line-length = 120
 select = ["E", "F", "I", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
-"tools/benchmark.py" = ["E402", "E501", "E702", "I001"]
-"tools/benchmark_onnx.py" = ["E402", "E501"]
-"tools/app.py" = ["E402", "E501"]
-"src/dittli_tts/inference/export.py" = ["E402"]
-"src/dittli_tts/training/modal.py" = ["E402"]
 "scripts/*.py" = ["E402"]
-"src/dittli_tts/text/__init__.py" = ["F403", "F405"]
-"src/dittli_tts/utils/__init__.py" = ["I001"]
-"src/dittli_tts/text/english.py" = ["E402"]
-"src/dittli_tts/text/symbols.py" = ["E501"]
-"src/dittli_tts/inference/engine.py" = ["E501"]
-"src/dittli_tts/training/losses.py" = ["E741"]
-"src/dittli_tts/nn/modules.py" = ["E741"]
-"src/dittli_tts/nn/transforms.py" = ["E741"]
 
 [tool.ruff.format]
 quote-style = "double"
 
-[tool.ty]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not slow' -ra --strict-markers --strict-config"
-markers = [
-    "slow: requires the Thorsten dataset on disk (skipped by default)",
-    "gpu: requires CUDA",
-    "node: requires Node.js + onnxruntime-node",
-    "onnx: requires an exported ONNX model",
-]
+addopts = "-ra --strict-markers --strict-config"
 filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore::FutureWarning",
