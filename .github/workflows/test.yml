@@ -96,7 +96,7 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      # Packing runs each package's prepublishOnly asset check.
+      # Packing runs each package's prepack hook (asset + LICENSE/NOTICE check).
       - name: Pack, install and synthesise English and German
         run: npm run test:publish
         env:

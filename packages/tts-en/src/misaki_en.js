@@ -499,7 +499,7 @@ export class Lexicon {
       } else {
         const w = word.replaceAll(",", "");
         if (w[0] === ".") {
-          text = `point ${spellDigits(w.slice(1))}`;
+          text = `point ${spellDigits(w.slice(1).replace(/\D/g, ""))}`;
         } else {
           text = floatCardinal(w);
         }

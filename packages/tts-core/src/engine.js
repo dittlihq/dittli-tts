@@ -9,7 +9,7 @@
  * `DittliTTS` keeps a `Map<normalizedLang, Engine>` of loaded engines.
  */
 
-import { _abortError, _fetchOk, _resolveAsset } from "./internal.js";
+import { _abortable, _abortError, _fetchOk, _resolveAsset } from "./internal.js";
 import {
   concatRuns,
   float16ToFloat32,
@@ -97,7 +97,7 @@ export class Engine {
   }
 
   resolveVoice(speaker) {
-    if (speaker === undefined || speaker === null) return this._byName.get(this.defaultVoice);
+    if (speaker === undefined || speaker === null) speaker = this.defaultVoice;
     const v = this._byName.get(String(speaker).toLowerCase());
     if (!v) {
       const names = this.meta.voices.map((x) => x.name || x.key).join(", ");
@@ -207,21 +207,5 @@ export class Engine {
   async dispose() {
     this.runner?.terminate();
     this.runner = null;
-  }
-}
-
-/** The engine cannot stop a run midway; an abort rejects at once and the run's result is dropped. */
-async function _abortable(promise, signal) {
-  if (!signal) return promise;
-  if (signal.aborted) throw _abortError(signal);
-  let onAbort;
-  const aborted = new Promise((_, reject) => {
-    onAbort = () => reject(_abortError(signal));
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  try {
-    return await Promise.race([promise, aborted]);
-  } finally {
-    signal.removeEventListener("abort", onAbort);
   }
 }

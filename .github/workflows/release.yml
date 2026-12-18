@@ -93,7 +93,7 @@ jobs:
       # Trusted Publishing no token is passed — npm authenticates via the OIDC
       # id-token and attaches provenance automatically. --access public is
       # required for the scoped @dittli/* names on a first publish. Each publish
-      # runs that package's prepublishOnly hook (asset + LICENSE/NOTICE check).
+      # runs that package's prepack hook (asset + LICENSE/NOTICE check).
       - name: Publish @dittli/tts-core
         run: npm publish --workspace=@dittli/tts-core --access public
 

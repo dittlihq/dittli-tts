@@ -174,6 +174,17 @@ describe("Engine.synthesize", () => {
     await expect(b).resolves.toMatchObject({ sampleRate: 24000 });
   });
 
+  it("resolves a default voice whose key has capitals", async () => {
+    const meta = packMeta("xx", {
+      default_voice: "Ann",
+      voices: [{ key: "Ann", file: "xx/voices/ann.bin", dtype: "float32" }],
+    });
+    installFetch(routes(meta));
+    const e = await newEngine();
+    await e.load();
+    expect(e.resolveVoice(undefined).key).toBe("Ann");
+  });
+
   it("uses the named voice", async () => {
     installFetch(routes());
     const e = await newEngine();

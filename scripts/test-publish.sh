@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-publish smoke test for `@dittli/tts-{core,de,en}`.
 #
-# Packs all three workspaces (runs `prepublishOnly`, respects each
+# Packs all three workspaces (runs `prepack`, respects each
 # package's `files` allowlist), installs the tarballs into a throwaway
 # consumer directory, copies assets with the packed `dittli-tts-assets`
 # command, then synthesises a predefined sentence per language to a WAV file.
@@ -32,7 +32,7 @@ echo "==> Resetting $DIST"
 rm -rf "$DIST"
 mkdir -p "$DIST"
 
-echo "==> Packing all three packages (this runs prepublishOnly)"
+echo "==> Packing all three packages (this runs prepack)"
 npm pack --workspace=@dittli/tts-core --pack-destination="$DIST" --silent
 npm pack --workspace=@dittli/tts-en   --pack-destination="$DIST" --silent
 npm pack --workspace=@dittli/tts-de   --pack-destination="$DIST" --silent

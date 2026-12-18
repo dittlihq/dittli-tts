@@ -77,4 +77,24 @@ export function _abortError(signal) {
   return err;
 }
 
+/**
+ * Waits for `promise` but rejects as soon as `signal` aborts; the work behind
+ * `promise` keeps running (the engine cannot stop a run midway, and shared loads
+ * must not be cancelled by one caller).
+ */
+export async function _abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) throw _abortError(signal);
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(_abortError(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([promise, aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
 export { float16ToFloat32 } from "./model.js";

@@ -7,6 +7,8 @@
 import { Runner } from "./core.js";
 
 const STACK = 1 << 20;
+// a helper that neither starts nor fails by then fails the threaded start (-> single thread)
+const HELPER_TIMEOUT_MS = 10000;
 
 let runner;
 
@@ -15,9 +17,15 @@ function alignUp(p, a) {
 }
 
 async function startHelper({ module, memory, stackTop, tls }) {
-  const { exports: x } = await WebAssembly.instantiate(module, { env: { memory } });
-  x.__stack_pointer.value = stackTop;
-  x.__wasm_init_tls(tls);
+  let x;
+  try {
+    ({ exports: x } = await WebAssembly.instantiate(module, { env: { memory } }));
+    x.__stack_pointer.value = stackTop;
+    x.__wasm_init_tls(tls);
+  } catch (err) {
+    postMessage({ type: "helper-error", error: String(err?.message || err) });
+    return;
+  }
   postMessage({ type: "helper-ready" });
   x.tts_worker(); // never returns
 }
@@ -39,8 +47,10 @@ async function startLead({ module, weights, threads, url }) {
       const h = new Worker(url, { type: "module" });
       starts.push(
         new Promise((res, rej) => {
-          h.onmessage = res;
-          h.onerror = rej;
+          h.onmessage = ({ data }) =>
+            data.type === "helper-ready" ? res() : rej(new Error(`helper: ${data.error}`));
+          h.onerror = (e) => rej(new Error(`helper: ${e.message || "failed to start"}`));
+          setTimeout(() => rej(new Error("helper: start timed out")), HELPER_TIMEOUT_MS);
         }),
       );
       h.postMessage({ type: "helper", module, memory, stackTop: stack + STACK, tls });

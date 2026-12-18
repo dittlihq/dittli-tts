@@ -21,6 +21,14 @@ const ISOLATION = {
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
+/** URL path the dev and preview servers use for `base` ("./" and "" serve at "/", a full URL at its path). */
+function servedBase(base) {
+  let path = "/";
+  if (base.startsWith("/")) path = base;
+  else if (URL.canParse(base)) path = new URL(base).pathname;
+  return path.replace(/\/?$/, "/");
+}
+
 /**
  * @param {object} [o]
  * @param {string} [o.dir]  directory under Vite's `base`, default "tts" (the library's default assetBase)
@@ -58,7 +66,7 @@ export default function dittliTTS({ dir = "tts", isolation = false } = {}) {
     configResolved(config) {
       root = config.root;
       files = assetFiles(root);
-      prefix = `${config.base.replace(/\/?$/, "/")}${dir}/`;
+      prefix = `${servedBase(config.base)}${dir}/`;
     },
     configureServer(server) {
       server.middlewares.use(serve);

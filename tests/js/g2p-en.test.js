@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { float16ToFloat32 } from "../../packages/tts-core/src/model.js";
 import { BartG2P, EnglishG2P } from "../../packages/tts-en/src/g2p_en.js";
 import { normalize } from "../../packages/tts-en/src/norm_en.js";
-import { cardinal, ordinal, year } from "../../packages/tts-en/src/num2words_en.js";
+import { cardinal, floatCardinal, ordinal, year } from "../../packages/tts-en/src/num2words_en.js";
 import normRef from "./fixtures/en_norm_reference.json" with { type: "json" };
 import reference from "./fixtures/en_reference.json" with { type: "json" };
 
@@ -38,6 +38,9 @@ describe("num2words_en", () => {
     expect(normalize("It is 0.0000001 wide.")).toBe(
       "It is zero point zero zero zero zero zero zero one wide.",
     );
+    // parseFloat overflows to Infinity
+    const huge = floatCardinal(`1${"0".repeat(400)}.5`);
+    expect(huge).toMatch(/^one( zero){400} point five$/);
   });
 
   it.each([

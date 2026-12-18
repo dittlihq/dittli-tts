@@ -36,7 +36,7 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "prepublishOnly": "node ../../scripts/check-publish-assets.js tts-core"
+    "prepack": "node ../../scripts/check-publish-assets.js tts-core"
   },
   "keywords": [
     "tts",

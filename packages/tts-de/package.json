@@ -26,7 +26,7 @@
     "./src/index.js"
   ],
   "scripts": {
-    "prepublishOnly": "node ../../scripts/check-publish-assets.js tts-de"
+    "prepack": "node ../../scripts/check-publish-assets.js tts-de"
   },
   "keywords": [
     "tts",

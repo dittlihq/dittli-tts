@@ -16,6 +16,7 @@
 import { createAudioContext, playStream } from "./audio.js";
 import { Engine } from "./engine.js";
 import {
+  _abortable,
   _getLanguagePack,
   _normalizeLanguage,
   _resolveAsset,
@@ -53,6 +54,8 @@ export class DittliTTS {
     this._currentPlayController = null;
     this._initPromise = null;
     this._disposed = false;
+    // stops in-flight language loads on dispose()
+    this._loads = new AbortController();
 
     for (const pack of this._extraPacks) {
       registerLanguagePack(pack);
@@ -97,21 +100,16 @@ export class DittliTTS {
     if (this._disposed) throw new Error("DittliTTS: instance has been disposed");
     const key = _normalizeLanguage(language);
     if (this._engines.has(key)) return;
-    if (this._inflight.has(key)) {
-      await this._inflight.get(key);
-      return;
+    // One load per language, shared by all callers; a caller's signal only ends its own wait.
+    let promise = this._inflight.get(key);
+    if (!promise) {
+      promise = this._loadLanguage(key).finally(() => this._inflight.delete(key));
+      this._inflight.set(key, promise);
     }
-    const promise = this._loadLanguage(key, signal);
-    this._inflight.set(key, promise);
-    try {
-      const engine = await promise;
-      this._engines.set(key, engine);
-    } finally {
-      this._inflight.delete(key);
-    }
+    await _abortable(promise, signal);
   }
 
-  async _loadLanguage(key, signal) {
+  async _loadLanguage(key) {
     const pack = _getLanguagePack(key);
     if (!pack) {
       throw new Error(
@@ -125,8 +123,12 @@ export class DittliTTS {
       engineBase: this._engineBase,
       threads: this._threads,
     });
-    await engine.load({ signal, onProgress: this._onProgress });
-    return engine;
+    await engine.load({ signal: this._loads.signal, onProgress: this._onProgress });
+    if (this._disposed) {
+      await engine.dispose();
+      throw new Error("DittliTTS: instance has been disposed");
+    }
+    this._engines.set(key, engine);
   }
 
   /** Pure inference. Returns decoded float samples + sample rate. */
@@ -236,6 +238,7 @@ export class DittliTTS {
   /** Stop the engine workers and close the AudioContext. */
   async dispose() {
     this._disposed = true;
+    this._loads.abort();
     this.stop();
     for (const engine of this._engines.values()) {
       await engine.dispose();

@@ -148,6 +148,24 @@ describe("DittliTTS.loadLanguage", () => {
     expect(globalThis.fetch.mock.calls.length).toBe(3);
   });
 
+  it("does not fail a load shared with a caller that aborted", async () => {
+    const { core, internal } = await freshCore();
+    internal.registerLanguagePack({
+      language: "xx",
+      g2p: () => ({ chunks: [] }),
+      assets: packAssets("xx"),
+    });
+    installFetch(makeRoutes());
+    const tts = new core.DittliTTS({ language: "xx", skipWarmup: true });
+    const ctl = new AbortController();
+    const first = tts.loadLanguage("xx", { signal: ctl.signal });
+    const second = tts.loadLanguage("xx");
+    ctl.abort();
+    await expect(first).rejects.toMatchObject({ name: "AbortError" });
+    await expect(second).resolves.toBeUndefined();
+    expect(fake.created).toHaveLength(1);
+  });
+
   it("loads a second language onto the same instance", async () => {
     const { core, internal } = await freshCore();
     const xxPack = {
@@ -245,6 +263,28 @@ describe("DittliTTS.dispose", () => {
     await expect(tts.synthesize("a")).rejects.toThrow(/disposed/);
     await expect(tts.loadLanguage("xx")).rejects.toThrow(/disposed/);
     await expect(tts.play("a")).rejects.toThrow(/disposed/);
+  });
+
+  it("does not keep an engine whose load finishes after dispose", async () => {
+    const { core, internal } = await freshCore();
+    internal.registerLanguagePack({
+      language: "xx",
+      g2p: () => ({ chunks: [] }),
+      assets: packAssets("xx"),
+    });
+    const routes = makeRoutes();
+    let release;
+    const voice = routes["/tts/xx/voices/ann.bin"];
+    routes["/tts/xx/voices/ann.bin"] = new Promise((r) => (release = () => r(voice)));
+    installFetch(routes);
+    const tts = new core.DittliTTS({ language: "xx", skipWarmup: true });
+    const init = tts.init();
+    await vi.waitFor(() => expect(fake.created).toHaveLength(1));
+    await tts.dispose();
+    release();
+    await expect(init).rejects.toThrow();
+    expect(tts._engines.size).toBe(0);
+    expect(fake.terminated).toBe(1);
   });
 });
 

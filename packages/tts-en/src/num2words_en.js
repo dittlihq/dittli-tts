@@ -124,8 +124,8 @@ export function floatCardinal(text) {
   if (Number.isInteger(x)) return cardinal(BigInt(x));
   const sign = x < 0 ? "minus " : "";
   let repr = String(Math.abs(x));
-  // Python would print these in exponent form too; read the input's own digits instead
-  if (repr.includes("e")) repr = String(text).replace(/^[-+]/, "").replace(/^\./, "0.");
+  // Python would print these in exponent form (or overflow) too; read the input's own digits
+  if (!Number.isFinite(x) || repr.includes("e")) repr = String(text).replace(/^[-+]/, "").replace(/^\./, "0.");
   const [int, frac = ""] = repr.split(".");
   return `${sign}${cardinal(BigInt(int))} point ${spellDigits(frac)}`;
 }
