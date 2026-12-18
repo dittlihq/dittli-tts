@@ -30,6 +30,9 @@ onnxruntime-web runtime; they remain in the git history.
 The npm packages are browser ESM (they also run in Node, on the calling thread).
 `@dittli/tts-core` is the runtime; install it alongside a language pack:
 
+2.0 is in release candidates on the npm `next` tag; until 2.0.0 is out, add
+`@next` to each package (`npm install @dittli/tts-core@next @dittli/tts-en@next`).
+
 ```bash
 npm install @dittli/tts-core @dittli/tts-en           # English
 npm install @dittli/tts-core @dittli/tts-de           # German

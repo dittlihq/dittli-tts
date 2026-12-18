@@ -1,6 +1,6 @@
 {
   "name": "@dittli/tts-core",
-  "version": "2.0.0",
+  "version": "2.0.0-rc.1",
   "description": "DittliTTS speech synthesis for the browser: a small Rust/WebAssembly engine running in a Web Worker (threads when cross-origin isolated). Install a language pack (@dittli/tts-en, @dittli/tts-de) alongside this to synthesise speech.",
   "type": "module",
   "main": "src/index.js",

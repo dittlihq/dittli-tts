@@ -8,10 +8,12 @@ All notable changes to this project are documented here. The format is based on
 For the narrative behind these releases — decisions, dead ends, and gotchas —
 see [`docs/HISTORY.md`](docs/HISTORY.md).
 
-## [2.0.0] — 2026-12-17
+## [2.0.0] — unreleased
 
 All three npm packages move to 2.0.0 (breaking: different model, 24 kHz, new
-runtime, new asset layout).
+runtime, new asset layout). Release candidates (`2.0.0-rc.N`) are published
+under the npm `next` tag: `npm install @dittli/tts-core@next @dittli/tts-en@next`.
+The language packs' peer range `^2.0.0-rc.1` accepts the candidates and 2.0.x.
 
 ### Changed
 - **`@dittli/tts-core` runs the packs on its own engine** instead of
